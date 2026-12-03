@@ -58,15 +58,16 @@ button,select,input{font:inherit;color:var(--fg)}
 <div class="login" id="login" hidden><form class="lbox" id="lform" autocomplete="on"><img alt="Nexxa" src="/logo-nexxa.png"><h2>Gestão de Canhotos</h2><p class="sub" style="margin:0">Entre com o seu usuário e senha da Torre de Controle.</p>
 <label>Usuário<input id="lu" autocomplete="username" required></label><label>Senha<input id="ls" type="password" autocomplete="current-password" required></label>
 <p class="err" id="lmsg" role="alert"></p><button class="btn" type="submit">Entrar</button></form></div>
-<div class="nx" id="app" hidden>
+<div class="nx" id="app" data-view="res" hidden>
 <nav class="side" aria-label="Seções">
-  <div class="h"><span class="n">1</span> Canhotos</div>
+  <div class="h"><span class="n">1</span> Visão geral</div>
   <a href="#resumo" class="on"><span class="n">1.1</span>Resumo</a>
-  <a href="#ranking"><span class="n">1.2</span>Por transportadora</a>
-  <a href="#cobranca"><span class="n">1.3</span>Cobrança</a>
-  <a href="#semanas"><span class="n">1.4</span>Semana a semana</a>
-  <div class="h"><span class="n">2</span> Ajuda</div>
-  <a href="#metodo"><span class="n">2.1</span>Como é calculado</a>
+  <div class="h"><span class="n">2</span> Detalhe</div>
+  <a href="#ranking"><span class="n">2.1</span>Por transportadora</a>
+  <a href="#cobranca"><span class="n">2.2</span>Cobrança</a>
+  <a href="#semanas"><span class="n">2.3</span>Semana a semana</a>
+  <div class="h"><span class="n">3</span> Ajuda</div>
+  <a href="#metodo"><span class="n">3.1</span>Como é calculado</a>
 </nav>
 <div class="nx-main">
 <header class="banner">
@@ -90,7 +91,7 @@ button,select,input{font:inherit;color:var(--fg)}
 .quick{display:flex;flex-wrap:wrap;gap:6px}
 #status{font-size:13px;color:var(--mu);margin:-12px 0 0}
 </style>
-<section id="resumo" style="display:flex;flex-direction:column;gap:16px">
+<section id="resumo" style="display:flex;flex-direction:column;gap:16px;scroll-margin-top:12px">
   <p class="lead" id="lead">Carregando a base de notas…</p>
   <div class="hero" id="hero"></div>
   <div class="per">
@@ -101,6 +102,29 @@ button,select,input{font:inherit;color:var(--fg)}
     <label>Emissor<select id="emi"></select></label>
   </div>
   <p id="status"></p>
+</section>
+
+<style>
+#app[data-view=res] .v-det{display:none}#app[data-view=det] .v-res{display:none}
+.atc{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.ac{background:#fff;border:1px solid var(--ln);border-top:4px solid var(--c);border-radius:var(--r);padding:14px 16px;display:flex;flex-direction:column;gap:2px;box-shadow:0 1px 2px rgba(16,40,24,.05)}
+.ac h3{margin:0;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--mu)}
+.ac .big{font-family:var(--serif);font-size:clamp(28px,3vw,36px);line-height:1.1;font-variant-numeric:tabular-nums;color:var(--fg)}
+.ac i{display:block;height:6px;background:var(--grid);border-radius:3px;overflow:hidden;margin:6px 0 2px}.ac i b{display:block;height:100%;background:var(--c)}
+.mx td.c{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.mx td.z{color:#C9D4CC;font-weight:400}
+.mx tr.tot td{background:#FFF8DB;font-weight:700;border-top:2px solid var(--ln)}
+.mx th.c{text-align:right}
+.lnk{font:inherit;font-weight:600;background:none;border:0;padding:0;color:var(--g1);cursor:pointer;text-align:left}.lnk:hover{text-decoration:underline}
+#atBox{display:none;margin-top:10px}#atBox textarea{width:100%;min-height:160px;padding:10px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--ln);border-radius:6px}
+</style>
+<section class="sec v-res" id="atraso">
+  <div class="hd"><h2>Pendências por dias de atraso</h2><button class="btn sec" id="cpAtr" type="button">📋 Copiar quadro</button></div>
+  <p class="note" id="atNote">Atraso = dias desde a emissão além do prazo do canhoto.</p>
+  <div class="atc" id="atc"></div>
+  <div class="wrapT"><table class="mx" style="min-width:860px"><thead id="mxh"></thead><tbody id="mxb"></tbody></table></div>
+  <p class="sub" id="cpAtrOk" style="margin:8px 0 0"></p>
+  <div id="atBox"><textarea id="atMsg" aria-label="Quadro para copiar"></textarea></div>
 </section>
 
 <style>
@@ -122,7 +146,7 @@ th[data-s]{cursor:pointer;user-select:none}th[data-s]:hover{color:var(--g1)}th[d
 .vb{color:var(--bad);font-weight:600}
 .go{font-size:13px;background:#fff;color:var(--g1);border:1px solid var(--ln);border-radius:6px;padding:0 10px;min-height:34px;cursor:pointer;white-space:nowrap}.go:hover{background:var(--soft)}
 </style>
-<section class="sec" id="ranking">
+<section class="sec v-det" id="ranking">
   <div class="hd"><h2>Pendências por transportadora</h2><button class="btn sec" id="cpResumo" type="button">📋 Copiar resumo geral</button></div>
   <p class="note">Clique no título de uma coluna para ordenar. “Cobrar” abre a lista de notas e a mensagem pronta.</p>
   <p class="verdict" id="verdict"></p>
@@ -148,7 +172,7 @@ th[data-s]{cursor:pointer;user-select:none}th[data-s]:hover{color:var(--g1)}th[d
 .empty{padding:20px;color:var(--mu);text-align:center}
 .wrapT.tall{max-height:560px;overflow:auto}.wrapT.tall th{position:sticky;top:0}
 </style>
-<section class="sec" id="cobranca">
+<section class="sec v-det" id="cobranca">
   <h2>Cobrança</h2>
   <div class="cob">
     <h3 id="cobT">Escolha uma transportadora</h3>
@@ -176,7 +200,7 @@ th[data-s]{cursor:pointer;user-select:none}th[data-s]:hover{color:var(--g1)}th[d
 .card ol{padding-left:1.2em;margin:8px 0}.card li{margin-bottom:6px}
 .assin{text-align:center;font-size:10px;letter-spacing:.03em;color:var(--mu);opacity:.8;margin-top:12px}
 </style>
-<div class="two">
+<div class="two v-det">
   <section class="sec card" id="semanas"><h2>Semana a semana</h2><p class="note">Notas emitidas por semana (verde); em vermelho, as que seguem sem canhoto.</p><div class="wk" id="wk"></div></section>
   <section class="sec card" id="metodo"><h2>Como é calculado</h2>
     <ol>
@@ -241,6 +265,7 @@ const br=d=>d?d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4):'';
 const dn=d=>Date.UTC(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10))/864e5;
 const iso=n=>new Date(n*864e5).toISOString().slice(0,10);
 const now=new Date(),todayN=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/864e5;
+const AT=[['No prazo',-1e9,0,'#2E8B4A'],['1–7 dias',1,7,'#E0A11B'],['8–15 dias',8,15,'#F79009'],['16–30 dias',16,30,'#DC6803'],['31–60 dias',31,60,'#B42318'],['Mais de 60 dias',61,1e9,'#7A271A']];
 const AG=[['0–7 dias','#98A2B3',0,7],['8–15 dias','#F79009',8,15],['16–30 dias','#DC6803',16,30],['31+ dias','#B42318',31,1e9]];
 const TRUCK='<svg viewBox="0 0 64 44" aria-hidden="true"><rect x="3" y="6" width="36" height="24" rx="3" fill="currentColor"/><path d="M41 13h11.5l8.5 9.5V30H41z" fill="currentColor"/><path d="M45 16h6.5l5 6H45z" fill="#0B3B22"/><circle cx="15" cy="33" r="5.5" fill="currentColor" stroke="#0B3B22" stroke-width="2.5"/><circle cx="50" cy="33" r="5.5" fill="currentColor" stroke="#0B3B22" stroke-width="2.5"/>';
 const ICO={doc:TRUCK+'<rect x="13" y="11" width="15" height="14" rx="1.5" fill="#0B3B22"/><path d="M16 15h9M16 19h9M16 22h6" stroke="currentColor" stroke-width="1.6"/></svg>',ok:TRUCK+'<circle cx="21" cy="18" r="8" fill="#0B3B22"/><path d="M17 18l3 3 5.5-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',pend:TRUCK+'<circle cx="21" cy="18" r="8" fill="#0B3B22"/><path d="M21 13.5V18l3 2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',venc:TRUCK+'<circle cx="21" cy="18" r="8" fill="#0B3B22"/><path d="M21 13v6" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="21" cy="22.5" r="1.4" fill="currentColor"/></svg>'};
@@ -259,9 +284,9 @@ function load(base,origem){
 function calc(){
   const de=$('de').value||B.D[0],ate=$('ate').value||B.D[B.D.length-1],emi=+$('emi').value,pz=Math.max(0,+$('prazo').value||0);
   const inD=i=>B.D[i]>=de&&B.D[i]<=ate;
-  const T=B.T.map((t,i)=>({i,t,n:0,ok:0,pend:0,venc:0,old:0,ag:[0,0,0,0],rows:[]}));
+  const T=B.T.map((t,i)=>({i,t,n:0,ok:0,pend:0,venc:0,old:0,ag:[0,0,0,0],at:AT.map(()=>0),rows:[]}));
   for(const a of B.A)if(inD(a[1])&&(emi<0||a[2]===emi)){T[a[0]].n+=a[3];T[a[0]].ok+=a[4]}
-  for(const p of B.P)if(inD(p[3])&&(emi<0||p[2]===emi)){const o=T[p[4]],age=Math.max(0,todayN-B.dn[p[3]]);o.pend++;if(age>pz)o.venc++;if(age>o.old)o.old=age;o.ag[AG.findIndex(g=>age>=g[2]&&age<=g[3])]++;o.rows.push([p,age])}
+  for(const p of B.P)if(inD(p[3])&&(emi<0||p[2]===emi)){const o=T[p[4]],age=Math.max(0,todayN-B.dn[p[3]]);o.pend++;if(age>pz)o.venc++;if(age>o.old)o.old=age;o.ag[AG.findIndex(g=>age>=g[2]&&age<=g[3])]++;o.at[AT.findIndex(g=>age-pz>=g[1]&&age-pz<=g[2])]++;o.rows.push([p,age])}
   for(const o of T)o.pct=o.n?o.pend/o.n:0;
   const tot=T.reduce((s,o)=>({n:s.n+o.n,ok:s.ok+o.ok,pend:s.pend+o.pend,venc:s.venc+o.venc}),{n:0,ok:0,pend:0,venc:0});
   V={T:T.filter(o=>o.n),tot,pz,de,ate};render()}
@@ -281,8 +306,18 @@ function render(){
     <td class="num ${o.venc?'vb':''}">${nf.format(o.venc)}</td>
     <td><div class="age" title="${AG.map((g,j)=>g[0]+': '+o.ag[j]).join(' · ')}">${o.pend?o.ag.map((n,j)=>`<span style="width:${(n/o.pend*100).toFixed(2)}%;background:${AG[j][1]}"></span>`).join(''):''}</div></td>
     <td class="num">${o.pend?o.old+' dias':'—'}</td><td>${o.pend?`<button class="go" data-t="${o.i}" type="button">Cobrar →</button>`:''}</td></tr>`}).join('');
-  renderCob();renderWk()}
+  renderAtr();renderCob();renderWk()}
 
+function atrTot(){return AT.map((g,j)=>V.T.reduce((s,o)=>s+o.at[j],0))}
+function renderAtr(){
+  const pz=V.pz,tp=V.tot.pend,tt=atrTot();
+  $('atNote').textContent=`Atraso = dias desde a emissão além do prazo de ${pz} dias. “No prazo” são as notas sem canhoto emitidas há ${pz} dias ou menos. Clique numa transportadora para abrir a cobrança.`;
+  $('atc').innerHTML=AT.map((g,j)=>`<div class="ac" style="--c:${g[3]}"><h3>${j?g[0]+' de atraso':'Ainda no prazo'}</h3><div class="big">${nf.format(tt[j])}</div><i><b style="width:${tp?(tt[j]/tp*100).toFixed(1):0}%"></b></i><span class="sub">${tp?pf.format(tt[j]/tp*100):'0,0'}% das pendentes</span></div>`).join('');
+  $('mxh').innerHTML='<tr><th>Transportadora</th><th class="c">Sem canhoto</th>'+AT.map(g=>`<th class="c">${g[0]}</th>`).join('')+'<th class="c">Mais antiga</th></tr>';
+  const L=V.T.filter(o=>o.pend).sort((a,b)=>b.pend-a.pend),mx=AT.map((g,j)=>Math.max(1,...L.map(o=>o.at[j])));
+  const cell=(n,j)=>{if(!n)return '<td class="c z">0</td>';const k=Math.round(10+55*n/mx[j]);return `<td class="c" style="background:color-mix(in srgb,${AT[j][3]} ${k}%,#fff);color:${k>42?'#fff':'var(--fg)'}">${nf.format(n)}</td>`};
+  $('mxb').innerHTML=L.length?L.map(o=>`<tr><td><button class="lnk" type="button" data-t="${o.i}">${esc(o.t)}</button></td><td class="c">${nf.format(o.pend)}</td>${o.at.map(cell).join('')}<td class="c">${o.old} dias</td></tr>`).join('')+`<tr class="tot"><td>Total</td><td class="c">${nf.format(tp)}</td>${tt.map(n=>`<td class="c">${nf.format(n)}</td>`).join('')}<td class="c">${Math.max(0,...L.map(o=>o.old))} dias</td></tr>`:'<tr><td colspan="9" class="empty">Nenhuma nota sem canhoto no período.</td></tr>'}
+function atrTsv(){const tt=atrTot();return ['Transportadora\tSem canhoto\t'+AT.map(g=>g[0]).join('\t')+'\tMais antiga (dias)'].concat(V.T.filter(o=>o.pend).sort((a,b)=>b.pend-a.pend).map(o=>[o.t,o.pend,...o.at,o.old].join('\t')),['Total',V.tot.pend,...tt,''].join('\t')).join('\n')}
 function cobRows(){const o=V.T.find(x=>x.i===st.sel);if(!o)return null;const q=st.q.toLowerCase();
   const r=o.rows.filter(([p,age])=>(st.chip==='all'||(st.chip==='venc'?age>V.pz:st.chip==='prazo'?age<=V.pz:p[8]===1))&&(!q||(p[0]+' '+p[5]+' '+p[7]+' '+p[6]).toLowerCase().includes(q)));
   r.sort((a,b)=>b[1]-a[1]);return {o,r}}
@@ -316,7 +351,7 @@ $('prazo').addEventListener('input',()=>{try{localStorage.setItem('canhoto-prazo
 document.querySelector('.quick').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b||!B)return;const last=B.D[B.D.length-1],q=b.dataset.q;
   $('de').value=q==='all'?B.D[0]:q==='mes'?last.slice(0,8)+'01':iso(dn(last)-29);if($('de').value<B.D[0])$('de').value=B.D[0];$('ate').value=last;calc()});
 $('rank').addEventListener('click',e=>{const b=e.target.closest('.go');if(!b)return;st.sel=+b.dataset.t;st.q='';$('q').value='';st.lim=200;$('msgBox').style.display='none';
-  st.chip=V.T.find(x=>x.i===st.sel).venc?'venc':'all';render();$('cobranca').scrollIntoView({behavior:'smooth'})});
+  st.chip=V.T.find(x=>x.i===st.sel).venc?'venc':'all';render();abrir('cobranca')});
 const th=document.querySelector('.rank thead');
 th.addEventListener('click',e=>{const h=e.target.closest('th[data-s]');if(!h)return;const s=h.dataset.s;st.dir=st.sort===s?-st.dir:(s==='t'?1:-1);st.sort=s;render()});
 th.addEventListener('keydown',e=>{if(e.key==='Enter')e.target.click()});
@@ -326,10 +361,18 @@ $('more').addEventListener('click',e=>{if(e.target.id==='mais'){st.lim+=500;rend
 $('cpMsg').addEventListener('click',()=>show(msgText()));
 $('cpTsv').addEventListener('click',()=>show(tsv(),'Cole no Excel ou no Google Sheets.'));
 $('cpNow').addEventListener('click',()=>copy($('msg').value));
-$('cpResumo').addEventListener('click',()=>{if(st.sel===null){st.sel=[...V.T].sort((a,b)=>b.pend-a.pend)[0].i;render()}show(resumo(),'Resumo de todas as transportadoras.');$('cobranca').scrollIntoView({behavior:'smooth'})});
+$('cpResumo').addEventListener('click',()=>{if(st.sel===null){st.sel=[...V.T].sort((a,b)=>b.pend-a.pend)[0].i;render()}show(resumo(),'Resumo de todas as transportadoras.');abrir('cobranca')});
 $('upBtn').addEventListener('click',()=>$('up').click());
 const links=[...document.querySelectorAll('.side a')];
-links.forEach(a=>a.addEventListener('click',()=>{links.forEach(x=>x.classList.toggle('on',x===a))}));
+function route(){const h=(location.hash||'#resumo').slice(1),det=['ranking','cobranca','semanas','metodo'].includes(h);
+  $('app').dataset.view=det?'det':'res';links.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+(det?h:'resumo')));
+  const el=$(det?h:'resumo');if(el)requestAnimationFrame(()=>el.scrollIntoView({behavior:'smooth'}))}
+window.addEventListener('hashchange',route);route();
+const abrir=id=>{if(location.hash==='#'+id)route();else location.hash=id};
+$('mxb').addEventListener('click',e=>{const b=e.target.closest('.lnk');if(!b)return;st.sel=+b.dataset.t;st.q='';$('q').value='';st.lim=200;$('msgBox').style.display='none';
+  st.chip=V.T.find(x=>x.i===st.sel).venc?'venc':'all';render();abrir('cobranca')});
+$('cpAtr').addEventListener('click',()=>{const t=atrTsv(),f=()=>{$('atBox').style.display='block';$('atMsg').value=t;$('atMsg').select();$('cpAtrOk').textContent='Selecione o texto e copie com Ctrl+C.'};
+  try{navigator.clipboard.writeText(t).then(()=>{$('cpAtrOk').textContent='✓ Quadro copiado. Cole no Excel ou no e-mail.'},f)}catch(e){f()}});
 
 function loadXLSX(){return window.XLSX?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=ok;s.onerror=()=>no(new Error('não foi possível carregar o leitor de Excel'));document.head.appendChild(s)})}
 async function readFile(f){
