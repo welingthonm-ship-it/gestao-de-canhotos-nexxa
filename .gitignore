@@ -1,0 +1,7 @@
+# Dados de notas e clientes (não versionar)
+*.csv
+*.xlsx
+*.xls
+*.json
+!vercel.json
+.DS_Store
