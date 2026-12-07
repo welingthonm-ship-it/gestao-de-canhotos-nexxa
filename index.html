@@ -238,7 +238,7 @@ th[data-s]{cursor:pointer;user-select:none}th[data-s]:hover{color:var(--g1)}th[d
       <li><b>Sem canhoto</b>: todas as demais. Se o EasyDoc só tem imagem reprovada, aparece como “Reprovado”.</li>
       <li><b>Prazo</b>: o canhoto deve chegar em até <b>2 dias úteis</b> após a emissão (ajustável no filtro). Dias úteis são de segunda a sexta, sem os feriados nacionais.</li>
       <li><b>Atraso</b>: dias úteis passados depois do prazo, contados até hoje. As faixas vão de 2 em 2 dias.</li>
-      <li><b>Viagem e motorista</b>: vêm das colunas VIAGEM e NOME MOTORISTA do relatório de NFs. Quando o motorista está vazio, é buscado no relatório de rotas da Torre pela rota e pela data (do dia da emissão até 3 dias depois).</li>
+      <li><b>Viagem e motorista</b>: vêm das colunas VIAGEM e NOME MOTORISTA do relatório de NFs. Quando estão vazias, são buscadas nas rotas da Torre de Controle pela rota e pela data da rota (do dia da emissão até 3 dias depois); a viagem fica identificada pela data da rota e pela placa do veículo. A busca é feita sempre que o portal abre, com as rotas mais recentes da Torre.</li>
     </ol>
     <p class="sub">Para atualizar, quem tem permissão clica em “⬆ Atualizar dados” e seleciona os dois arquivos juntos (relatório .xlsx e EasyDoc .csv). O cruzamento é feito no navegador e o resultado fica salvo no banco da Torre, igual para todos os usuários da gestão de canhotos.</p>
   </section>
@@ -381,10 +381,10 @@ function grupos(by){const g=GR[by],M=new Map();
 function renderVg(){
   const by=st.vg,g=GR[by],q=st.vq.toLowerCase();let L=grupos(by);if(q)L=L.filter(x=>x.k.join(' ').toLowerCase().includes(q));
   const all=V.T.reduce((s,o)=>s+o.rows.length,0),comM=V.T.reduce((s,o)=>s+o.rows.filter(r=>r.p[10]).length,0),comV=V.T.reduce((s,o)=>s+o.rows.filter(r=>vgm(r.p)).length,0);
-  $('vgCov').innerHTML=all?`Motorista identificado em <b>${nf.format(comM)}</b> de ${nf.format(all)} notas sem canhoto (${pf.format(comM/all*100)}%) · número da viagem em <b>${nf.format(comV)}</b> (${pf.format(comV/all*100)}%).`:'';
-  const semCampos=B.v!==2;
-  $('vgWarn').hidden=!(semCampos||(all&&!comV));
-  $('vgWarn').textContent=semCampos?'A base atual foi enviada antes desta versão e não tem viagem nem motorista. Envie os dois arquivos de novo em “⬆ Atualizar dados” para preencher.':'O relatório de NFs veio com a coluna VIAGEM vazia. Para mostrar o número da viagem, exporte o relatório com essa coluna preenchida.';
+  $('vgCov').innerHTML=all?`Motorista identificado em <b>${nf.format(comM)}</b> de ${nf.format(all)} notas sem canhoto (${pf.format(comM/all*100)}%) · viagem em <b>${nf.format(comV)}</b> (${pf.format(comV/all*100)}%). Quando o relatório de NFs não traz a viagem, ela é a rota da Torre identificada pela data e pela placa do veículo.`:'';
+  const tr=B.torre||{},semM=all&&comM<all;
+  $('vgWarn').hidden=!(tr.err||(semM&&comM/all<.9));
+  $('vgWarn').textContent=tr.err?'Não consegui ler as rotas da Torre para trazer motorista e viagem ('+tr.err+').':`${nf.format(all-comM)} notas ficaram sem motorista: a rota delas não aparece nas ${tr.txt||'rotas da Torre'} entre a data de emissão e os 3 dias seguintes (notas antigas ou rota com nome diferente na Torre).`;
   const extra=by==='viagem'?[]:['Período de emissão','Rotas'];
   $('vgh').innerHTML='<tr>'+g.cols.map(c=>`<th>${c}</th>`).join('')+extra.map(c=>`<th>${c}</th>`).join('')+'<th class="num">Sem canhoto</th><th class="num">Em atraso</th><th class="num">Maior atraso</th><th>Faixa</th></tr>';
   $('vgb').innerHTML=L.length?L.slice(0,st.vlim).map(x=>{const f=faixa(x.max);return '<tr>'+x.k.map((v,i)=>`<td class="${i===1&&by==='viagem'||i===0&&by!=='viagem'?'w':''}">${esc(v)}</td>`).join('')+(by==='viagem'?'':`<td>${br(x.d0).slice(0,5)}${x.d1!==x.d0?' a '+br(x.d1).slice(0,5):''}</td><td class="num">${x.rotas.size}</td>`)+`<td class="num"><b>${nf.format(x.n)}</b></td><td class="num ${x.venc?'vb':''}">${nf.format(x.venc)}</td><td class="num">${x.max>0?x.max+' d.u.':'—'}</td><td><span class="tag" style="background:color-mix(in srgb,${AT[f][1]} 22%,#fff);color:${f>4?'#912018':f?'#7A2E0E':'#1E7A3C'}">${f?AT[f][0]:'No prazo'}</span></td></tr>`}).join(''):`<tr><td colspan="${g.cols.length+extra.length+4}" class="empty">Nenhuma pendência neste filtro.</td></tr>`;
@@ -533,17 +533,21 @@ async function readFile(f){
   if(/\.csv$/i.test(f.name))return parseCSV(await f.text());
   await loadXLSX();const wb=XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:true});
   return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:'',raw:true})}
-// Motorista e placa pelo relatório de rotas da Torre (rota + data, do dia da emissão até 3 dias depois)
-async function enrich(b){
-  try{const {data}=await SBC.from('docs').select('data').eq('path','datasets/entregas_cliente').maybeSingle();
-    const url=data&&data.data&&data.data.source&&data.data.source.url;if(!url)return {hit:0,msg:'relatório de rotas da Torre não encontrado'};
-    const {data:blob,error}=await SBC.storage.from('arquivos').download(String(url).replace(/^\/?_blob\//,''));if(error)throw error;
-    const rows=parseCSV(await blob.text()),M=new Map();let d0='9',d1='0';
-    for(const r of rows){const d=isoDate(r.data),ro=String(r.rota||'').trim().toUpperCase(),m=String(r.motorista||'').trim();if(!d||!ro)continue;if(d<d0)d0=d;if(d>d1)d1=d;if(!m)continue;const k=ro+'|'+d;if(!M.has(k))M.set(k,[m,String(r.placa||'').trim()])}
-    let hit=0;for(const p of b.P){if(p[10])continue;const ro=String(p[7]||'').trim().toUpperCase(),n=dn(b.D[p[3]]);
-      for(const off of [0,1,2,3]){const m=M.get(ro+'|'+iso(n+off));if(m){p[10]=m[0];p[11]=m[1];p[12]='torre';hit++;break}}}
-    b.fontes.torre={de:d0,ate:d1,hit};return {hit,msg:`rotas da Torre de ${br(d0)} a ${br(d1)}`}}
-  catch(e){return {hit:0,msg:'não consegui ler as rotas da Torre ('+(e.message||e)+')'}}}
+// Motorista, placa e viagem pelo relatório de rotas da Torre (rota + data da rota, do dia da emissão até 3 dias depois)
+let TORRE=null;
+async function torreMap(){
+  if(TORRE)return TORRE;
+  const {data,error:e1}=await SBC.from('docs').select('data').eq('path','datasets/entregas_cliente').maybeSingle();if(e1)throw e1;
+  const url=data&&data.data&&data.data.source&&data.data.source.url;if(!url)throw new Error('relatório de rotas da Torre não encontrado');
+  const {data:blob,error}=await SBC.storage.from('arquivos').download(String(url).replace(/^\/?_blob\//,''));if(error)throw error;
+  const rows=parseCSV(await blob.text()),M=new Map();let d0='9',d1='0';
+  for(const r of rows){const d=isoDate(r.data),ro=String(r.rota||'').trim().toUpperCase(),m=String(r.motorista||'').trim();if(!d||!ro)continue;if(d<d0)d0=d;if(d>d1)d1=d;if(!m)continue;const k=ro+'|'+d;if(!M.has(k))M.set(k,[m,String(r.placa||'').trim(),d])}
+  TORRE={M,d0,d1};return TORRE}
+function aplicaTorre(P,D,t){let hit=0;
+  for(const p of P){if(p[10]&&String(p[9]||'').trim())continue;const ro=String(p[7]||'').trim().toUpperCase(),n=dn(D[p[3]]);
+    for(const off of [0,1,2,3]){const m=t.M.get(ro+'|'+iso(n+off));if(m){if(!p[10]){p[10]=m[0];p[11]=m[1];p[12]='torre'}if(!String(p[9]||'').trim())p[9]=br(m[2]).slice(0,5)+(m[1]?' · '+m[1]:'');hit++;break}}}
+  return hit}
+const torreTxt=t=>`rotas da Torre de ${br(t.d0)} a ${br(t.d1)}`;
 $('up').addEventListener('change',async e=>{
   const fs=[...e.target.files];e.target.value='';if(!fs.length)return;
   $('status').textContent='Lendo '+fs.map(f=>f.name).join(' e ')+'…';$('resumo').scrollIntoView({behavior:'smooth'});
@@ -552,11 +556,11 @@ $('up').addEventListener('change',async e=>{
       if(h.has('STATUS IMAGEM')||h.has('ORIGEM CAPTURA')||h.has('CHAVE NFE'))edR=rows;else if(h.has('STATUS DIGITALIZACAO')&&h.has('NUMERO NF'))nfR=rows}
     if(!nfR||!edR){$('status').textContent='Selecione os dois arquivos juntos: o relatório de NFs emitidas (com a coluna STATUS DIGITALIZACAO) e o export do EasyDoc (com STATUS IMAGEM). '+(nfR?'Faltou o EasyDoc.':edR?'Faltou o relatório de NFs.':'Nenhum dos dois foi reconhecido.');return}
     const base=build(nfR,edR),em=new Date().toISOString(),arq=fs.map(f=>f.name);
-    $('status').textContent='Buscando motoristas nas rotas da Torre…';
-    const en=await enrich(base);
+    $('status').textContent='Buscando motoristas e viagens nas rotas da Torre…';
+    let en;try{const t=await torreMap();en={hit:aplicaTorre(base.P,base.D,t),msg:torreTxt(t)}}catch(x){en={hit:0,msg:'rotas da Torre (não consegui ler: '+(x.message||x)+')'}}
     $('status').textContent='Salvando a base para todos…';
     const {error}=await SBC.from('docs').upsert({path:'canhotos/base',data:{base,por:U.usuario,em,arquivos:arq},updated_at:em});
-    const info=` · motorista encontrado em ${nf.format(en.hit)} notas pelas ${en.msg}`;
+    const info=` · motorista e viagem encontrados em ${nf.format(en.hit)} notas pelas ${en.msg}`;
     if(error){load(base,'Arquivos lidos, mas NÃO foram salvos no banco ('+(error.message||error.code)+'). Só você está vendo esta versão'+info);return}
     load(base,'Base atualizada agora por '+U.usuario+' e salva para todos ('+arq.join(', ')+')'+info)}
   catch(err){$('status').textContent='Não consegui ler os arquivos: '+err.message}});
@@ -569,7 +573,10 @@ async function carregar(){
   const {data,error}=await SBC.from('docs').select('data').eq('path','canhotos/base').maybeSingle();
   if(error){$('lead').textContent='Não consegui ler a base de canhotos ('+(error.message||error.code)+').';return}
   if(!data){$('lead').textContent=U.editor?'Nenhuma base enviada ainda. Clique em “⬆ Atualizar dados” e selecione o relatório de NFs e o export do EasyDoc.':'Nenhuma base enviada ainda. Peça a quem atualiza os canhotos para enviar os arquivos.';return}
-  const d=data.data;load(d.base,'Base enviada por '+d.por+' em '+fmtEm(d.em)+(d.arquivos?' ('+d.arquivos.join(', ')+')':''))}
+  const d=data.data,orig='Base enviada por '+d.por+' em '+fmtEm(d.em)+(d.arquivos?' ('+d.arquivos.join(', ')+')':'');load(d.base,orig);
+  const st0=$('status').textContent;$('vgCov').textContent='Buscando motoristas e viagens nas rotas da Torre…';
+  try{const t=await torreMap(),hit=aplicaTorre(B.P,B.D,t);B.torre={hit,txt:torreTxt(t)};calc();$('status').textContent=st0+' Motoristas e viagens das '+torreTxt(t)+'.'}
+  catch(x){B.torre={hit:0,err:x.message||String(x)};calc()}}
 async function entrar(){
   const {data:{session}}=await SBC.auth.getSession();
   if(!session){tela('login');$('lu').focus();return}

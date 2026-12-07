@@ -9,7 +9,7 @@ Portal que confronta o relatório de NFs emitidas com o export do EasyDoc e most
 - **Sem canhoto:** as demais (imagem reprovada aparece como “Reprovado”).
 - **Prazo:** 2 dias úteis após a emissão (segunda a sexta, sem feriados nacionais; ajustável na tela).
 - **Atraso:** dias úteis depois do prazo, até hoje, em faixas de 2 em 2 dias.
-- **Viagem e motorista:** colunas VIAGEM e NOME MOTORISTA do relatório de NFs; quando o motorista vem vazio, é buscado no relatório de rotas da Torre (`datasets/entregas_cliente`) pela rota e data.
+- **Viagem e motorista:** colunas VIAGEM e NOME MOTORISTA do relatório de NFs; quando vazias, vêm das rotas da Torre de Controle (`datasets/entregas_cliente`) pela rota e data da rota (emissão até +3 dias), buscadas sempre que o portal abre. A viagem da Torre é identificada pela data da rota e pela placa.
 - **PDF para a transportadora:** lista das notas em aberto com aviso de retenção do pagamento na data de fechamento informada na tela.
 
 ## Acesso
