@@ -7,7 +7,10 @@ Portal que confronta o relatório de NFs emitidas com o export do EasyDoc e most
 - Cada NF do relatório é ligada ao EasyDoc pela chave **CNPJ do emissor + número + série**.
 - **Com canhoto:** o relatório marca a digitalização como disponível, ou o EasyDoc tem a imagem aprovada.
 - **Sem canhoto:** as demais (imagem reprovada aparece como “Reprovado”).
-- **Vencida:** sem canhoto há mais dias que o prazo escolhido na tela.
+- **Prazo:** 2 dias úteis após a emissão (segunda a sexta, sem feriados nacionais; ajustável na tela).
+- **Atraso:** dias úteis depois do prazo, até hoje, em faixas de 2 em 2 dias.
+- **Viagem e motorista:** colunas VIAGEM e NOME MOTORISTA do relatório de NFs; quando o motorista vem vazio, é buscado no relatório de rotas da Torre (`datasets/entregas_cliente`) pela rota e data.
+- **PDF para a transportadora:** lista das notas em aberto com aviso de retenção do pagamento na data de fechamento informada na tela.
 
 ## Acesso
 
