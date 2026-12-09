@@ -102,7 +102,7 @@ button,select,input{font:inherit;color:var(--fg)}
   <div class="hero" id="hero"></div>
   <div class="per">
     <div class="stk"><label>Transportadora<select id="tra"></select></label>
-      <label>Cliente<span class="clf"><input id="cliF" list="cliFList" placeholder="Todos os clientes" autocomplete="off"><img id="cliLogo" alt="" hidden><button class="chip" type="button" id="cliFx" hidden>✕</button></span><datalist id="cliFList"></datalist></label></div>
+      <label>Rede<span class="clf"><input id="cliF" list="cliFList" placeholder="Todas as redes" autocomplete="off"><img id="cliLogo" alt="" hidden><button class="chip" type="button" id="cliFx" hidden>✕</button></span><datalist id="cliFList"></datalist></label></div>
     <label>Emissão de<input type="date" id="de"></label>
     <label>até<input type="date" id="ate"></label>
     <div class="quick" role="group" aria-label="Períodos rápidos"><button class="chip" type="button" data-q="30">Últimos 30 dias</button><button class="chip" type="button" data-q="mes">Mês atual</button><button class="chip" type="button" data-q="all">Todo o período</button></div>
@@ -375,7 +375,7 @@ function calc(){
   const de=$('de').value||B.D[0],ate=$('ate').value||B.D[B.D.length-1],emi=+$('emi').value,tra=+$('tra').value,pz=Math.max(0,Math.round(+$('prazo').value||0));
   const inD=i=>B.D[i]>=de&&B.D[i]<=ate,hoje=bdc(todayN);
   const T=B.T.map((t,i)=>({i,t,n:0,ok:0,pend:0,venc:0,max:0,at:AT.map(()=>0),rows:[]}));
-  const cli=st.cliF,cOf=v=>String(v||'').trim().toUpperCase();
+  const cli=st.cliF,cOf=v=>chave(redeDe(v));
   if(!cli){for(const a of B.A)if(inD(a[1])&&(emi<0||a[2]===emi)&&(tra<0||a[0]===tra)){T[a[0]].n+=a[3];T[a[0]].ok+=a[4]}}
   else if(OKL)for(const o of OKL)if(cOf(o[7])===cli&&inD(o[3])&&(emi<0||o[2]===emi)&&(tra<0||o[4]===tra)){T[o[4]].n++;T[o[4]].ok++}
   for(const p of B.P)if(inD(p[3])&&(emi<0||p[2]===emi)&&(tra<0||p[4]===tra)&&(!cli||cOf(p[5])===cli)){const o=T[p[4]],n=B.dn[p[3]],atr=hoje-bdc(n)-pz;if(cli)o.n++;
@@ -389,7 +389,7 @@ function calc(){
 
 function render(){
   const {tot,pz}=V,pct=tot.n?tot.pend/tot.n*100:0,pok=tot.n?tot.ok/tot.n*100:0,tn=V.tra>=0?B.T[V.tra]:'';
-  $('lead').innerHTML=`${tn?'<b>'+esc(tn)+'</b> · ':''}${V.cli?'Cliente <b>'+esc(cliTxt(V.cli))+'</b> · ':''}${V.cli&&OKL&&!OKL.length?'<span class="sub">(as notas com canhoto deste cliente entram depois do próximo envio de arquivos) </span>':''}Emissões de <b>${br(V.de)}</b> a <b>${br(V.ate)}</b>: <b class="r">${nf.format(tot.pend)}</b> de <b>${nf.format(tot.n)}</b> notas seguem sem canhoto (<b>${pf.format(pct)}%</b>), e <b class="r">${nf.format(tot.venc)}</b> já passaram do prazo de ${pz} dias úteis.`;
+  $('lead').innerHTML=`${tn?'<b>'+esc(tn)+'</b> · ':''}${V.cli?'Rede <b>'+esc(redeNome(V.cli))+'</b> · ':''}${V.cli&&OKL&&!OKL.length?'<span class="sub">(as notas com canhoto desta rede entram depois do próximo envio de arquivos) </span>':''}Emissões de <b>${br(V.de)}</b> a <b>${br(V.ate)}</b>: <b class="r">${nf.format(tot.pend)}</b> de <b>${nf.format(tot.n)}</b> notas seguem sem canhoto (<b>${pf.format(pct)}%</b>), e <b class="r">${nf.format(tot.venc)}</b> já passaram do prazo de ${pz} dias úteis.`;
   const H=[['doc','','Notas emitidas',tot.n,tn?'na transportadora escolhida':`${nf.format(V.T.length)} transportadoras`],['ok','ok','Com canhoto',tot.ok,pf.format(pok)+'% do total'+(tot.bx?' · '+nf.format(tot.bx)+' por baixa manual':'')],['pend','warn','Sem canhoto',tot.pend,pf.format(pct)+'% do total'],['venc','bad','Em atraso',tot.venc,`passaram de ${pz} dias úteis`]];
   $('hero').innerHTML=H.map(h=>`<div class="hc ${h[1]}">${ICO[h[0]]}<div><h3>${h[2]}</h3><div class="hbig">${nf.format(h[3])}</div><div class="hsub">${esc(h[4])}</div></div></div>`).join('');
   const s=st.sort,dir=st.dir,L=[...V.T].sort((a,b)=>(s==='t'?a.t.localeCompare(b.t):a[s]-b[s])*dir);
@@ -577,7 +577,7 @@ async function gerarPDF(ti){
     doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(...MU);doc.text('Gerado em '+gerado+' · Nexxa · Gestão de Canhotos',W-14,18,{align:'right'});
     doc.setDrawColor(225,233,227);doc.line(14,22,W-14,22);
     doc.setTextColor(22,36,27);doc.setFont('helvetica','bold');doc.setFontSize(13);doc.text(pt(o.t),14,30);
-    if(V.cli){await carregaLogos();const li=logoCli(V.cli);doc.setFontSize(10.5);doc.setTextColor(...G1);doc.text(pt('Cliente: '+cliTxt(V.cli)),14,35.5);
+    if(V.cli){await carregaLogos();const li=logoRede(V.cli),lj=[...new Set(o.rows.map(r=>String(r.p[5]||'').trim()))].length;doc.setFontSize(10.5);doc.setTextColor(...G1);doc.text(pt('Rede: '+redeNome(V.cli)+' · '+lj+' loja(s) com canhoto pendente'),14,35.5);
       if(li){try{const pr=doc.getImageProperties(li),h=13,w=Math.min(42,h*pr.width/pr.height);doc.addImage(li,'PNG',W-14-w,24,w,h)}catch(e){}}}
     const dy=V.cli?5:0;doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(...MU);
     doc.text(pt(`Notas emitidas de ${br(V.de)} a ${br(V.ate)} · prazo do canhoto: ${V.pz} dias úteis após a emissão · posição até ${br(iso(todayN))}`),14,35.5+dy);
@@ -614,7 +614,7 @@ async function gerarPDF(ti){
     const np=doc.internal.getNumberOfPages();
     for(let i=1;i<=np;i++){doc.setPage(i);doc.setFontSize(8);doc.setTextColor(...MU);doc.setFont('helvetica','normal');
       doc.text(pt(`${o.t} · fechamento ${br(fe)} · ${nf.format(o.pend)} notas sem canhoto`),14,Hh-7);doc.text(`Página ${i} de ${np}`,W-14,Hh-7,{align:'right'})}
-    const nome='canhotos-pendentes-'+(V.cli?V.cli.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'-':'')+o.t.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'').toLowerCase().slice(0,50)+'-'+iso(todayN)+'.pdf';
+    const nome='canhotos-pendentes-'+(V.cli?V.cli.toLowerCase()+'-':'')+o.t.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'').toLowerCase().slice(0,50)+'-'+iso(todayN)+'.pdf';
     doc.save(nome);pdfNote('✓ PDF baixado: '+nome,'ok')}
   catch(e){pdfNote('Não consegui gerar o PDF: '+e.message,'err')}}
 
@@ -626,7 +626,7 @@ $('cliF').addEventListener('input',()=>{if(B&&!$('cliF').value.trim()&&st.cliF)a
 $('cliFx').addEventListener('click',()=>{if(B)aplicaCli('')});
 // Botão "PDF para a transportadora" do Resumo
 $('pdfTra').addEventListener('click',()=>{if(!V)return;const com=V.T.filter(o=>o.pend);const t=V.tra>=0?V.tra:(com.length===1?com[0].i:-1);
-  if(t<0){pdfNote('Escolha a transportadora no filtro acima (ou use o botão PDF na linha dela no quadro) para gerar o PDF'+(V.cli?' deste cliente':'')+'.','err');$('tra').focus();return}gerarPDF(t)});
+  if(t<0){pdfNote('Escolha a transportadora no filtro acima (ou use o botão PDF na linha dela no quadro) para gerar o PDF'+(V.cli?' desta rede':'')+'.','err');$('tra').focus();return}gerarPDF(t)});
 $('prazo').addEventListener('input',()=>{try{localStorage.setItem('canhoto-prazo-du',$('prazo').value)}catch(e){}B&&calc()});
 $('fech').addEventListener('change',()=>{try{localStorage.setItem('canhoto-fech',$('fech').value)}catch(e){}pdfNote('')});
 document.querySelector('.quick').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b||!B)return;const last=B.D[B.D.length-1],q=b.dataset.q;
@@ -695,13 +695,17 @@ const chave=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toU
 async function carregaLogos(){if(LOGOS)return LOGOS;LOGOS=new Map();try{const {data}=await SBC.from('docs').select('path,data').like('path','logos/%');(data||[]).forEach(d=>{if(d.data&&d.data.img)LOGOS.set(d.path.slice(6),d.data)})}catch(e){}return LOGOS}
 const cliInfo=c=>{c=String(c||'').trim().toUpperCase();const t=TORRE,i=t&&t.C.get(c);return {code:c,nome:i&&i.nome||'',grupo:(i&&i.grupo)||(t&&t.PX.get(c.split('-')[0]))||''}};
 function logoCli(c){if(!LOGOS)return null;const g=cliInfo(c).grupo,k=chave(g);if(!k)return null;const l=LOGOS.get(k)||LOGOS.get('GRUPO'+k)||LOGOS.get(k.replace(/^GRUPO/,''));return l&&l.img?l.img:null}
+let RKC=new Map();
+const redeDe=c=>{c=String(c||'').trim().toUpperCase();let r=RKC.get(c);if(r===undefined){r=cliInfo(c).grupo||'';RKC.set(c,r)}return r};
+const redeNome=k=>{for(const v of RKC.values())if(chave(v)===k)return v;return k};
+function logoRede(k){if(!LOGOS||!k)return null;const l=LOGOS.get(k)||LOGOS.get('GRUPO'+k)||LOGOS.get(k.replace(/^GRUPO/,''));return l&&l.img?l.img:null}
 const cliTxt=c=>{const i=cliInfo(c);return i.code+(i.nome&&i.nome.toUpperCase()!==i.code?' · '+i.nome:'')+(i.grupo?' ('+i.grupo+')':'')};
-function cliOpcoes(){if(!B)return;const tra=+$('tra').value,S=new Set();for(const p of B.P)if(tra<0||p[4]===tra){const c=String(p[5]||'').trim().toUpperCase();if(c)S.add(c)}
-  if(OKL)for(const o of OKL)if(tra<0||o[4]===tra){const c=String(o[7]||'').trim().toUpperCase();if(c)S.add(c)}
-  $('cliFList').innerHTML=[...S].sort().map(c=>`<option value="${esc(cliTxt(c))}">`).join('')}
-function cliMostra(){const c=st.cliF,img=c&&logoCli(c);$('cliLogo').hidden=!img;if(img){$('cliLogo').src=img;$('cliLogo').alt='Logo '+cliInfo(c).grupo}$('cliFx').hidden=!c}
-async function aplicaCli(v){const c=String(v||'').split(' · ')[0].split(' (')[0].trim().toUpperCase();st.cliF=c;$('cliF').value=c?cliTxt(c):'';
-  if(c){try{await carregaOK()}catch(e){}await carregaLogos()}cliMostra();calc()}
+function cliOpcoes(){if(!B)return;RKC=new Map();const tra=+$('tra').value,S=new Map();
+  for(const p of B.P)if(tra<0||p[4]===tra){const r=redeDe(p[5]);if(r)S.set(chave(r),r)}
+  $('cliFList').innerHTML=[...S.values()].sort((a,b)=>a.localeCompare(b)).map(r=>`<option value="${esc(r)}">`).join('')}
+function cliMostra(){const k=st.cliF,img=k&&logoRede(k);$('cliLogo').hidden=!img;if(img){$('cliLogo').src=img;$('cliLogo').alt='Logo '+redeNome(k)}$('cliFx').hidden=!k}
+async function aplicaCli(v){const k=chave(v);st.cliF=k;$('cliF').value=k?redeNome(k):'';
+  if(k){try{await carregaOK()}catch(e){}await carregaLogos()}cliMostra();calc()}
 function aplicaTorre(P,D,t){let hit=0;
   for(const p of P){if(p[10]&&String(p[9]||'').trim())continue;const ro=String(p[7]||'').trim().toUpperCase(),n=dn(D[p[3]]);
     for(const off of [0,1,2,3]){const m=t.M.get(ro+'|'+iso(n+off));if(m){if(!p[10]){p[10]=m[0];p[11]=m[1];p[12]='torre'}if(!String(p[9]||'').trim())p[9]=br(m[2]).slice(0,5)+(m[1]?' · '+m[1]:'');hit++;break}}}
