@@ -12,6 +12,12 @@ Portal que confronta o relatório de NFs emitidas com o export do EasyDoc e most
 - **Viagem e motorista:** colunas VIAGEM e NOME MOTORISTA do relatório de NFs; quando vazias, vêm das rotas da Torre de Controle (`datasets/entregas_cliente`) pela rota e data da rota (emissão até +3 dias), buscadas sempre que o portal abre. A viagem da Torre é identificada pela data da rota e pela placa.
 - **PDF para a transportadora:** lista das notas em aberto com aviso de retenção do pagamento na data de fechamento informada na tela.
 
+## Consultas e baixa manual
+
+- **Consulta de NF:** situação do canhoto de qualquer nota do relatório (sem canhoto, com canhoto pelo relatório/EasyDoc ou baixa manual).
+- **Consulta de rota e baixa:** notas da rota com viagem e motorista; ao receber o canhoto físico, marca-se as notas, informa-se onde foi arquivado e dá-se a baixa. Cada baixa fica em `docs` → `canhotos/baixas/<data-hora>` com data e hora do canhoto físico, local de arquivo, observação, quem fez e quando. Estornos ficam registrados no mesmo documento.
+- A lista das notas com canhoto (para a consulta) fica em `canhotos/ok`, gravada a cada envio de arquivos.
+
 ## Acesso
 
 Login com o mesmo usuário e senha da Torre de Controle (Supabase do projeto `torre-de-controle-nexxa`). Só entra quem está na tabela `canhotos_acesso`; quem tem `editor = true` pode enviar novos arquivos. Estrutura em `supabase/canhotos.sql`.

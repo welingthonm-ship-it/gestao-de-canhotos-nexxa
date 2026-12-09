@@ -63,12 +63,14 @@ button,select,input{font:inherit;color:var(--fg)}
   <div class="h"><span class="n">1</span> Visão geral</div>
   <a href="#resumo" class="on"><span class="n">1.1</span>Resumo</a>
   <a href="#viagens"><span class="n">1.2</span>Viagem, motorista e rota</a>
-  <div class="h"><span class="n">2</span> Detalhe</div>
-  <a href="#ranking"><span class="n">2.1</span>Por transportadora</a>
-  <a href="#cobranca"><span class="n">2.2</span>Cobrança</a>
-  <a href="#semanas"><span class="n">2.3</span>Semana a semana</a>
-  <div class="h"><span class="n">3</span> Ajuda</div>
-  <a href="#metodo"><span class="n">3.1</span>Como é calculado</a>
+  <div class="h"><span class="n">2</span> Consultas</div>
+  <a href="#nf"><span class="n">2.1</span>Consulta de NF</a>
+  <a href="#rotas"><span class="n">2.2</span>Consulta de rota e baixa</a>
+  <div class="h"><span class="n">3</span> Detalhe</div>
+  <a href="#ranking"><span class="n">3.1</span>Por transportadora</a>
+  <a href="#semanas"><span class="n">3.2</span>Semana a semana</a>
+  <div class="h"><span class="n">4</span> Ajuda</div>
+  <a href="#metodo"><span class="n">4.1</span>Como é calculado</a>
 </nav>
 <div class="nx-main">
 <header class="banner">
@@ -93,7 +95,7 @@ button,select,input{font:inherit;color:var(--fg)}
 .quick{display:flex;flex-wrap:wrap;gap:6px}
 #status{font-size:13px;color:var(--mu);margin:-12px 0 0}
 </style>
-<section id="resumo" style="display:flex;flex-direction:column;gap:16px;scroll-margin-top:12px">
+<section id="resumo" data-v="res det" style="display:flex;flex-direction:column;gap:16px;scroll-margin-top:12px">
   <p class="lead" id="lead">Carregando a base de notas…</p>
   <div class="hero" id="hero"></div>
   <div class="per">
@@ -109,7 +111,7 @@ button,select,input{font:inherit;color:var(--fg)}
 </section>
 
 <style>
-#app[data-view=res] .v-det{display:none}#app[data-view=det] .v-res{display:none}
+#app[data-view=res] [data-v]:not([data-v~=res]),#app[data-view=det] [data-v]:not([data-v~=det]),#app[data-view=nf] [data-v]:not([data-v~=nf]),#app[data-view=rt] [data-v]:not([data-v~=rt]){display:none}
 .atc{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:10px;margin-bottom:16px}
 .ac{background:#fff;border:1px solid var(--ln);border-top:4px solid var(--c);border-radius:var(--r);padding:12px 14px;display:flex;flex-direction:column;gap:2px;box-shadow:0 1px 2px rgba(16,40,24,.05)}
 .ac h3{margin:0;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--mu)}
@@ -126,7 +128,7 @@ button,select,input{font:inherit;color:var(--fg)}
 .msgln{font-size:13px;color:var(--mu)}.msgln.err{color:var(--bad)}.msgln.ok{color:var(--ok)}
 #atBox,#vgBox{display:none;margin-top:10px}#atBox textarea,#vgBox textarea{width:100%;min-height:160px;padding:10px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--ln);border-radius:6px}
 </style>
-<section class="sec v-res" id="atraso">
+<section class="sec" data-v="res" id="atraso">
   <div class="hd"><h2>Pendências por dias de atraso</h2><div class="acts"><button class="btn pdf" id="pdfTra" type="button">📄 PDF para a transportadora</button><button class="btn sec" id="cpAtr" type="button">📋 Copiar quadro</button></div></div>
   <p class="note" id="atNote"></p>
   <p class="msgln" id="pdfMsg1" role="status"></p>
@@ -141,7 +143,7 @@ button,select,input{font:inherit;color:var(--fg)}
 .cov{font-size:13px;color:var(--mu);margin:0 0 10px}.cov b{color:var(--fg)}
 .warnln{margin:0 0 12px;padding:8px 12px;border-left:4px solid #DC6803;background:#FFF6E5;color:#7A2E0E;border-radius:6px;font-size:14px}
 </style>
-<section class="sec v-res" id="viagens">
+<section class="sec" data-v="res" id="viagens">
   <div class="hd"><h2>Pendências por viagem, motorista e rota</h2><button class="btn sec" id="cpVg" type="button">📋 Copiar tabela</button></div>
   <p class="note">Notas sem canhoto agrupadas. Use o filtro de transportadora acima para ver só uma.</p>
   <p class="warnln" id="vgWarn" hidden></p>
@@ -173,9 +175,10 @@ th[data-s]{cursor:pointer;user-select:none}th[data-s]:hover{color:var(--g1)}th[d
 .vb{color:var(--bad);font-weight:600}
 .go{font-size:13px;background:#fff;color:var(--g1);border:1px solid var(--ln);border-radius:6px;padding:0 10px;min-height:34px;cursor:pointer;white-space:nowrap}.go:hover{background:var(--soft)}
 </style>
-<section class="sec v-det" id="ranking">
+<section class="sec" data-v="det" id="ranking">
   <div class="hd"><h2>Pendências por transportadora</h2><button class="btn sec" id="cpResumo" type="button">📋 Copiar resumo geral</button></div>
-  <p class="note">Clique no título de uma coluna para ordenar. “Cobrar” abre a lista de notas e a mensagem pronta.</p>
+  <p class="note">Clique no título de uma coluna para ordenar. Em cada linha: copiar a mensagem de cobrança das notas em atraso, copiar a lista para Excel ou baixar o PDF.</p>
+  <p class="msgln" id="rkMsg" role="status"></p><div id="rkBox" style="display:none;margin:0 0 10px"><textarea id="rkTa" aria-label="Texto para copiar" style="width:100%;min-height:180px;padding:10px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--ln);border-radius:6px"></textarea></div>
   <p class="verdict" id="verdict"></p>
   <div class="leg" id="leg"></div>
   <div class="wrapT"><table class="rank" style="min-width:980px"><thead><tr>
@@ -184,41 +187,71 @@ th[data-s]{cursor:pointer;user-select:none}th[data-s]:hover{color:var(--g1)}th[d
 </section>
 
 <style>
-.cob{background:#fff;border:1px solid var(--ln);border-left:4px solid var(--g2);border-radius:var(--r);padding:16px 18px}
-.cob h3{margin:0;font-size:20px;color:var(--g1)}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 10px}
 .tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.tools input{flex:1 1 220px;max-width:380px;min-height:40px;padding:0 12px;border:1px solid var(--ln);border-radius:var(--r)}
-#msgBox{display:none;margin-top:12px;padding:12px;background:var(--soft);border:1px solid var(--ln);border-radius:var(--r)}
-#msgBox textarea{width:100%;min-height:220px;padding:10px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--ln);border-radius:6px;background:#fff;color:var(--fg)}
-.ok{color:var(--ok);font-size:13px}
+.tools input,.tools textarea{flex:1 1 220px;max-width:420px;min-height:40px;padding:0 12px;border:1px solid var(--ln);border-radius:var(--r);font-size:15px}
+.tools textarea{padding:8px 12px;min-height:44px;resize:vertical;font-family:inherit}
 .tag{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:2px 8px;white-space:nowrap}
-.t-v{color:#fff;background:#B42318}.t-p{color:#1E7A3C;background:#E6F4EA}.t-r{color:#B54708;background:#FEF0C7}
+.t-v{color:#fff;background:#B42318}.t-p{color:#1E7A3C;background:#E6F4EA}.t-r{color:#B54708;background:#FEF0C7}.t-b{color:#175CD3;background:#E8F0FE}.t-o{color:#fff;background:#2E8B4A}
 .dias{display:inline-block;min-width:2.5em;font-weight:600}
 .nfs td{white-space:nowrap}.nfs td.dst{white-space:normal;min-width:160px}
 .empty{padding:20px;color:var(--mu);text-align:center}
-.wrapT.tall{max-height:560px;overflow:auto}.wrapT.tall th{position:sticky;top:0}
+.wrapT.tall{max-height:600px;overflow:auto}.wrapT.tall th{position:sticky;top:0;z-index:1}
+.box{background:#fff;border:1px solid var(--ln);border-left:4px solid var(--g2);border-radius:var(--r);padding:16px 18px}
+.nfc{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px;margin-top:14px}
+.nfk{background:#fff;border:1px solid var(--ln);border-top:4px solid var(--c,#2E8B4A);border-radius:var(--r);padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.nfk h3{margin:0;font-size:18px;color:var(--g1);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.nfk dl{display:grid;grid-template-columns:max-content 1fr;gap:3px 12px;margin:0;font-size:13.5px}.nfk dt{color:var(--mu)}.nfk dd{margin:0}
+.bxi{background:#EEF4FF;border:1px solid #C7D7FE;border-radius:8px;padding:8px 10px;font-size:13px;color:#1D2939}
+.rsum{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0;font-size:14px}.rsum b{font-size:18px}
+.bxbar{position:sticky;bottom:0;z-index:2;display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--g1);color:#fff;border-radius:var(--r);padding:10px 14px;margin-top:10px;box-shadow:0 -4px 14px rgba(11,59,34,.2)}
+.bxbar .btn{background:#45A85F}.bxbar .btn:hover{background:#2E8B4A}
+.ck{width:18px;height:18px;accent-color:var(--g2);cursor:pointer}
+tr.bx td{background:#F5F8FF}
+.modal{position:fixed;inset:0;z-index:50;background:rgba(16,24,40,.45);display:flex;align-items:center;justify-content:center;padding:16px}
+.mbox{background:#fff;border-radius:12px;border-top:4px solid var(--g2);width:min(560px,100%);max-height:90vh;overflow:auto;padding:20px 22px;display:flex;flex-direction:column;gap:12px;box-shadow:0 20px 40px rgba(16,24,40,.25)}
+.mbox h3{margin:0;color:var(--g1);font-size:20px}
+.mbox label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mu)}
+.mbox input,.mbox textarea{min-height:42px;padding:0 12px;border:1px solid var(--ln);border-radius:var(--r);font:inherit;font-size:15px;color:var(--fg)}
+.mbox textarea{padding:8px 12px;min-height:70px}
+.mlist{max-height:160px;overflow:auto;font-size:13px;background:var(--bg);border-radius:8px;padding:8px 10px}
 </style>
-<section class="sec v-det" id="cobranca">
-  <h2>Cobrança</h2>
-  <div class="cob">
-    <h3 id="cobT">Escolha uma transportadora</h3>
-    <p class="sub" id="cobS" style="margin:4px 0 0">Clique em “Cobrar” no ranking acima para listar as notas sem canhoto e gerar a mensagem de cobrança.</p>
-    <div id="cobBody" hidden>
-      <div class="chips" id="chips"></div>
-      <div class="tools">
-        <input type="search" id="q" placeholder="Buscar NF, destinatário, rota, viagem ou motorista" aria-label="Buscar nota">
-        <button class="btn pdf" id="pdfCob" type="button">📄 PDF para a transportadora</button>
-        <button class="btn" id="cpMsg" type="button">✉ Mensagem de cobrança</button>
-        <button class="btn sec" id="cpTsv" type="button">📊 Copiar lista para Excel</button>
-      </div>
-      <p class="msgln" id="pdfMsg2" role="status" style="margin:8px 0 0"></p>
-      <div id="msgBox"><textarea id="msg" aria-label="Texto para copiar"></textarea><div class="tools" style="margin-top:8px"><button class="btn" id="cpNow" type="button">Copiar texto</button><span class="ok" id="cpOk"></span></div></div>
-      <div class="wrapT tall" style="margin-top:12px"><table class="nfs"><thead><tr><th>NF</th><th>Série</th><th>Emissão</th><th>Prazo até</th><th class="num">Atraso (d.u.)</th><th>Rota</th><th>Viagem</th><th>Motorista</th><th>Destinatário</th><th>Situação</th></tr></thead><tbody id="nfs"></tbody></table></div>
-      <div id="more"></div>
-    </div>
+<section class="sec" data-v="nf" id="nf">
+  <h2>Consulta de NF</h2>
+  <p class="note">Digite ou cole um ou mais números de nota (separados por espaço, vírgula ou linha) para ver a situação do canhoto. A busca vale para todas as notas do relatório, com ou sem canhoto.</p>
+  <div class="box">
+    <form class="tools" id="nfForm"><textarea id="nfQ" rows="1" placeholder="Ex.: 906512  906513  910024" aria-label="Números das notas"></textarea><button class="btn" type="submit">🔎 Consultar</button><button class="btn sec" type="button" id="nfLimpa">Limpar</button></form>
+    <p class="msgln" id="nfMsg" role="status" style="margin:8px 0 0"></p>
+    <div class="nfc" id="nfRes"></div>
   </div>
 </section>
+
+<section class="sec" data-v="rt" id="rotas">
+  <h2>Consulta de rota e baixa manual</h2>
+  <p class="note">Escolha a rota para ver as notas dela. Ao receber o canhoto físico, marque as notas, informe onde o canhoto foi arquivado e dê a baixa: o portal registra a data, a hora e quem fez a baixa, e a nota deixa de contar como pendente.</p>
+  <div class="box">
+    <form class="tools" id="rtForm"><input id="rtQ" list="rtList" placeholder="Rota (ex.: SPTQ319)" aria-label="Rota" autocomplete="off" style="max-width:220px"><datalist id="rtList"></datalist>
+      <input type="date" id="rtDe" aria-label="Emissão de" style="max-width:170px"><input type="date" id="rtAte" aria-label="Emissão até" style="max-width:170px">
+      <button class="btn" type="submit">🔎 Consultar rota</button></form>
+    <div class="quick" role="group" aria-label="Mostrar" id="rtMostra" style="margin-top:10px"><button class="chip" type="button" data-m="pend" aria-pressed="true">Sem canhoto</button><button class="chip" type="button" data-m="bx" aria-pressed="false">Baixadas manualmente</button><button class="chip" type="button" data-m="all" aria-pressed="false">Todas as notas</button></div>
+    <p class="msgln" id="rtMsg" role="status" style="margin:8px 0 0"></p>
+    <div id="rtRes"></div>
+  </div>
+  <h2 style="margin-top:22px">Últimas baixas manuais</h2>
+  <p class="note">Registro de quem deu baixa, quando e onde o canhoto físico foi arquivado. Quem pode atualizar a base também pode estornar uma baixa feita por engano.</p>
+  <div class="wrapT tall"><table class="nfs"><thead><tr><th>NF/Série</th><th>Rota</th><th>Transportadora</th><th>Canhoto físico em</th><th>Arquivado em</th><th>Observação</th><th>Baixa feita por</th><th>Registrada em</th><th></th></tr></thead><tbody id="bxHist"></tbody></table></div>
+</section>
+
+<div class="modal" id="bxModal" role="dialog" aria-modal="true" aria-labelledby="bxTit" hidden><form class="mbox" id="bxForm">
+  <h3 id="bxTit">Baixa manual de canhoto físico</h3>
+  <p class="sub" id="bxResumo" style="margin:0"></p>
+  <div class="mlist" id="bxLista"></div>
+  <label>Data e hora do canhoto físico<input type="datetime-local" id="bxQuando" required></label>
+  <label>Onde o canhoto foi arquivado (caixa, pasta, armário)<input id="bxLocal" maxlength="120" placeholder="Ex.: Caixa 12 · Pasta Comfrio dez/26" required></label>
+  <label>Observação (opcional)<textarea id="bxObs" maxlength="300" placeholder="Ex.: canhoto entregue pelo motorista na portaria"></textarea></label>
+  <p class="sub" id="bxQuem" style="margin:0"></p>
+  <p class="msgln" id="bxMsg" role="status" style="margin:0"></p>
+  <div class="acts"><button class="btn" type="submit" id="bxOk">✍ Confirmar baixa</button><button class="btn sec" type="button" id="bxCancel">Cancelar</button></div>
+</form></div>
 
 <style>
 .two{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px}
@@ -229,7 +262,7 @@ th[data-s]{cursor:pointer;user-select:none}th[data-s]:hover{color:var(--g1)}th[d
 .card ol{padding-left:1.2em;margin:8px 0}.card li{margin-bottom:6px}
 .assin{text-align:center;font-size:10px;letter-spacing:.03em;color:var(--mu);opacity:.8;margin-top:12px}
 </style>
-<div class="two v-det">
+<div class="two" data-v="det">
   <section class="sec card" id="semanas"><h2>Semana a semana</h2><p class="note">Notas emitidas por semana (verde); em vermelho, as que seguem sem canhoto.</p><div class="wk" id="wk"></div></section>
   <section class="sec card" id="metodo"><h2>Como é calculado</h2>
     <ol>
@@ -238,6 +271,7 @@ th[data-s]{cursor:pointer;user-select:none}th[data-s]:hover{color:var(--g1)}th[d
       <li><b>Sem canhoto</b>: todas as demais. Se o EasyDoc só tem imagem reprovada, aparece como “Reprovado”.</li>
       <li><b>Prazo</b>: o canhoto deve chegar em até <b>2 dias úteis</b> após a emissão (ajustável no filtro). Dias úteis são de segunda a sexta, sem os feriados nacionais.</li>
       <li><b>Atraso</b>: dias úteis passados depois do prazo, contados até hoje. As faixas vão de 2 em 2 dias.</li>
+      <li><b>Baixa manual</b>: quando o canhoto físico é recebido, a nota recebe baixa na Consulta de rota (ou na Consulta de NF). Ela passa a contar como “com canhoto”, e a baixa fica registrada com data, hora, quem fez e onde o canhoto foi arquivado.</li>
       <li><b>Viagem e motorista</b>: vêm das colunas VIAGEM e NOME MOTORISTA do relatório de NFs. Quando estão vazias, são buscadas nas rotas da Torre de Controle pela rota e pela data da rota (do dia da emissão até 3 dias depois); a viagem fica identificada pela data da rota e pela placa do veículo. A busca é feita sempre que o portal abre, com as rotas mais recentes da Torre.</li>
     </ol>
     <p class="sub">Para atualizar, quem tem permissão clica em “⬆ Atualizar dados” e seleciona os dois arquivos juntos (relatório .xlsx e EasyDoc .csv). O cruzamento é feito no navegador e o resultado fica salvo no banco da Torre, igual para todos os usuários da gestão de canhotos.</p>
@@ -283,11 +317,12 @@ function build(nfRows,edRows){
     recs.push({k,ok,mot:rep.has(k)?1:0,e:lab(cn),t:r['NOME TRANSPORTADORA']||'SEM TRANSPORTADORA',d,r})}
   const T=[...new Set(recs.map(r=>r.t))].sort(),E=[...new Set(recs.map(r=>r.e))].sort(),D=[...new Set(recs.map(r=>r.d))].sort();
   const ti=new Map(T.map((v,i)=>[v,i])),ei=new Map(E.map((v,i)=>[v,i])),di=new Map(D.map((v,i)=>[v,i]));
-  const g=new Map(),P=[];
+  const g=new Map(),P=[],O=[];
   for(const r of recs){const gk=ti.get(r.t)+','+di.get(r.d)+','+ei.get(r.e);const a=g.get(gk)||[ti.get(r.t),di.get(r.d),ei.get(r.e),0,0];a[3]++;if(r.ok)a[4]++;g.set(gk,a);
+    if(r.ok)O.push([r.r['NUMERO NF'],r.r['SERIE'],ei.get(r.e),di.get(r.d),ti.get(r.t),r.r['COD ROTA'],String(r.r['STATUS DIGITALIZACAO']).toUpperCase()==='DISPONIVEL'?1:2,r.r['NOME DESTINATARIO']]);
     if(!r.ok){const mo=r.r['NOME MOTORISTA']||'';P.push([r.r['NUMERO NF'],r.r['SERIE'],ei.get(r.e),di.get(r.d),ti.get(r.t),r.r['NOME DESTINATARIO'],dig(r.r['CNPJ DESTINATARIO']),r.r['COD ROTA'],r.mot,r.r['VIAGEM']||'',mo,'',mo?'nf':''])}}
   P.sort((a,b)=>a[3]-b[3]||(a[0]<b[0]?-1:a[0]>b[0]?1:0));
-  return {v:2,ref:D[D.length-1],fontes:{nfs:recs.length,easydoc:c.length,semData},T,E,D,A:[...g.values()],P}}
+  return {v:2,ref:D[D.length-1],fontes:{nfs:recs.length,easydoc:c.length,semData},T,E,D,A:[...g.values()],P,O}}
 /*END*/
 {
 const $=id=>document.getElementById(id);
@@ -309,10 +344,12 @@ const AT=[['No prazo','#2E8B4A'],['1–2 dias','#FDB022'],['3–4 dias','#F79009
 const faixa=a=>a<=0?0:Math.min(AT.length-1,Math.ceil(a/2));
 const TRUCK='<svg viewBox="0 0 64 44" aria-hidden="true"><rect x="3" y="6" width="36" height="24" rx="3" fill="currentColor"/><path d="M41 13h11.5l8.5 9.5V30H41z" fill="currentColor"/><path d="M45 16h6.5l5 6H45z" fill="#0B3B22"/><circle cx="15" cy="33" r="5.5" fill="currentColor" stroke="#0B3B22" stroke-width="2.5"/><circle cx="50" cy="33" r="5.5" fill="currentColor" stroke="#0B3B22" stroke-width="2.5"/>';
 const ICO={doc:TRUCK+'<rect x="13" y="11" width="15" height="14" rx="1.5" fill="#0B3B22"/><path d="M16 15h9M16 19h9M16 22h6" stroke="currentColor" stroke-width="1.6"/></svg>',ok:TRUCK+'<circle cx="21" cy="18" r="8" fill="#0B3B22"/><path d="M17 18l3 3 5.5-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',pend:TRUCK+'<circle cx="21" cy="18" r="8" fill="#0B3B22"/><path d="M21 13.5V18l3 2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',venc:TRUCK+'<circle cx="21" cy="18" r="8" fill="#0B3B22"/><path d="M21 13v6" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="21" cy="22.5" r="1.4" fill="currentColor"/></svg>'};
-let B=null,V=null;const st={sel:null,chip:'venc',q:'',lim:200,sort:'pend',dir:-1,vg:'viagem',vq:'',vlim:150};
+let B=null,V=null,OKL=null,BX=new Map(),BXD=[];const st={rt:'',rtm:'pend',nfq:'',sel:null,chip:'venc',q:'',lim:200,sort:'pend',dir:-1,vg:'viagem',vq:'',vlim:150};
 try{const p=localStorage.getItem('canhoto-prazo-du');if(p!==null&&+p>=0)$('prazo').value=p;const f=localStorage.getItem('canhoto-fech');if(f)$('fech').value=f}catch(e){}
 const mot=p=>p[10]?p[10]+(p[11]?' ('+p[11]+')':''):'';
 const vgm=p=>String(p[9]||'').trim();
+const kP=(e,n,sr)=>dig(B.E[e]).slice(-14)+'|'+nz(n)+'|'+nz(sr);
+const kp=p=>kP(p[2],p[0],p[1]);
 
 function load(base,origem){
   B=base;B.dn=B.D.map(dn);prepBD(B.dn[0]);
@@ -323,6 +360,8 @@ function load(base,origem){
   $('tra').innerHTML='<option value="-1">Todas as transportadoras</option>'+B.T.map((t,i)=>`<option value="${i}">${esc(t)}</option>`).join('');
   if(tv&&+tv<B.T.length)$('tra').value=tv;
   $('baseTxt').textContent='emissões até '+br(B.D[B.D.length-1]);
+  $('rtDe').value=B.D[0];$('rtAte').value=B.D[B.D.length-1];OKL=null;
+  $('rtList').innerHTML=[...new Set(B.P.map(p=>String(p[7]||'').trim().toUpperCase()).filter(Boolean))].sort().map(r=>`<option value="${esc(r)}">`).join('');
   const mo=B.P.filter(p=>p[10]).length;
   $('status').textContent=origem+' · '+nf.format(B.fontes.nfs)+' NFs no relatório e '+nf.format(B.fontes.easydoc)+' capturas no EasyDoc, emissões de '+br(B.D[0])+' a '+br(B.D[B.D.length-1])+(B.fontes.semData?' · '+B.fontes.semData+' linhas sem data de emissão ignoradas':'')+'.';
   st.sel=null;calc()}
@@ -333,9 +372,10 @@ function calc(){
   const T=B.T.map((t,i)=>({i,t,n:0,ok:0,pend:0,venc:0,max:0,at:AT.map(()=>0),rows:[]}));
   for(const a of B.A)if(inD(a[1])&&(emi<0||a[2]===emi)&&(tra<0||a[0]===tra)){T[a[0]].n+=a[3];T[a[0]].ok+=a[4]}
   for(const p of B.P)if(inD(p[3])&&(emi<0||p[2]===emi)&&(tra<0||p[4]===tra)){const o=T[p[4]],n=B.dn[p[3]],atr=hoje-bdc(n)-pz;
+    if(BX.has(kp(p))){o.ok++;o.bx=(o.bx||0)+1;continue}
     o.pend++;if(atr>0)o.venc++;if(atr>o.max)o.max=atr;o.at[faixa(atr)]++;o.rows.push({p,atr,lim:addBD(n,pz)})}
   for(const o of T)o.pct=o.n?o.pend/o.n:0;
-  const tot=T.reduce((s,o)=>({n:s.n+o.n,ok:s.ok+o.ok,pend:s.pend+o.pend,venc:s.venc+o.venc}),{n:0,ok:0,pend:0,venc:0});
+  const tot=T.reduce((s,o)=>({n:s.n+o.n,ok:s.ok+o.ok,pend:s.pend+o.pend,venc:s.venc+o.venc,bx:s.bx+(o.bx||0)}),{n:0,ok:0,pend:0,venc:0,bx:0});
   V={T:T.filter(o=>o.n),tot,pz,de,ate,tra};
   if(tra>=0)st.sel=tra;
   render()}
@@ -343,7 +383,7 @@ function calc(){
 function render(){
   const {tot,pz}=V,pct=tot.n?tot.pend/tot.n*100:0,pok=tot.n?tot.ok/tot.n*100:0,tn=V.tra>=0?B.T[V.tra]:'';
   $('lead').innerHTML=`${tn?'<b>'+esc(tn)+'</b> · ':''}Emissões de <b>${br(V.de)}</b> a <b>${br(V.ate)}</b>: <b class="r">${nf.format(tot.pend)}</b> de <b>${nf.format(tot.n)}</b> notas seguem sem canhoto (<b>${pf.format(pct)}%</b>), e <b class="r">${nf.format(tot.venc)}</b> já passaram do prazo de ${pz} dias úteis.`;
-  const H=[['doc','','Notas emitidas',tot.n,tn?'na transportadora escolhida':`${nf.format(V.T.length)} transportadoras`],['ok','ok','Com canhoto',tot.ok,pf.format(pok)+'% do total'],['pend','warn','Sem canhoto',tot.pend,pf.format(pct)+'% do total'],['venc','bad','Em atraso',tot.venc,`passaram de ${pz} dias úteis`]];
+  const H=[['doc','','Notas emitidas',tot.n,tn?'na transportadora escolhida':`${nf.format(V.T.length)} transportadoras`],['ok','ok','Com canhoto',tot.ok,pf.format(pok)+'% do total'+(tot.bx?' · '+nf.format(tot.bx)+' por baixa manual':'')],['pend','warn','Sem canhoto',tot.pend,pf.format(pct)+'% do total'],['venc','bad','Em atraso',tot.venc,`passaram de ${pz} dias úteis`]];
   $('hero').innerHTML=H.map(h=>`<div class="hc ${h[1]}">${ICO[h[0]]}<div><h3>${h[2]}</h3><div class="hbig">${nf.format(h[3])}</div><div class="hsub">${esc(h[4])}</div></div></div>`).join('');
   const s=st.sort,dir=st.dir,L=[...V.T].sort((a,b)=>(s==='t'?a.t.localeCompare(b.t):a[s]-b[s])*dir);
   document.querySelectorAll('th[data-s]').forEach(th=>{th.classList.toggle('srt',th.dataset.s===s);th.classList.toggle('up',th.dataset.s===s&&dir>0)});
@@ -354,13 +394,13 @@ function render(){
     <td><div class="bar"><em class="num">${pf.format(o.pct*100)}%</em><i><b style="width:${(o.pct*100).toFixed(1)}%;background:${c}"></b></i></div></td>
     <td class="num ${o.venc?'vb':''}">${nf.format(o.venc)}</td>
     <td><div class="age" title="${AT.map((g,j)=>g[0]+': '+o.at[j]).join(' · ')}">${o.pend?o.at.map((n,j)=>`<span style="width:${(n/o.pend*100).toFixed(2)}%;background:${AT[j][1]}"></span>`).join(''):''}</div></td>
-    <td class="num">${o.pend&&o.max>0?o.max+' d.u.':'—'}</td><td>${o.pend?`<button class="go" data-t="${o.i}" type="button">Cobrar →</button> <button class="pdfb" data-pdf="${o.i}" type="button">PDF</button>`:''}</td></tr>`}).join('');
-  renderAtr();renderVg();renderCob();renderWk()}
+    <td class="num">${o.pend&&o.max>0?o.max+' d.u.':'—'}</td><td style="white-space:nowrap">${o.pend?`<button class="go" data-msg="${o.i}" type="button">✉ Cobrança</button> <button class="go" data-xls="${o.i}" type="button">Excel</button> <button class="pdfb" data-pdf="${o.i}" type="button">PDF</button>`:''}</td></tr>`}).join('');
+  renderAtr();renderVg();renderWk();if(st.rt)renderRota();if(st.nfq)renderNf();renderHist()}
 
 function atrTot(){return AT.map((g,j)=>V.T.reduce((s,o)=>s+o.at[j],0))}
 function renderAtr(){
   const pz=V.pz,tp=V.tot.pend,tt=atrTot();
-  $('atNote').textContent=`Prazo do canhoto: ${pz} dias úteis após a emissão. Atraso = dias úteis passados depois do prazo, até hoje, em faixas de 2 em 2 dias. Clique numa transportadora para abrir a cobrança.`;
+  $('atNote').textContent=`Prazo do canhoto: ${pz} dias úteis após a emissão. Atraso = dias úteis passados depois do prazo, até hoje, em faixas de 2 em 2 dias. Clique numa transportadora para filtrar o portal por ela.`;
   $('atc').innerHTML=AT.map((g,j)=>`<div class="ac" style="--c:${g[1]}"><h3>${j?g[0]+' de atraso':'Ainda no prazo'}</h3><div class="big">${nf.format(tt[j])}</div><i><b style="width:${tp?(tt[j]/tp*100).toFixed(1):0}%"></b></i><span class="sub">${tp?pf.format(tt[j]/tp*100):'0,0'}% das pendentes</span></div>`).join('');
   $('mxh').innerHTML='<tr><th>Transportadora</th><th class="c">Sem canhoto</th>'+AT.map(g=>`<th class="c">${g[0]}</th>`).join('')+'<th class="c">Maior atraso</th><th></th></tr>';
   const L=V.T.filter(o=>o.pend).sort((a,b)=>b.pend-a.pend),mx=AT.map((g,j)=>Math.max(1,...L.map(o=>o.at[j])));
@@ -393,34 +433,92 @@ function renderVg(){
 function vgTsv(){const by=st.vg,g=GR[by];const ex=by==='viagem'?[]:['Período de emissão','Rotas'];
   return [g.cols.concat(ex,['Sem canhoto','Em atraso','Maior atraso (dias úteis)']).join('\t')].concat(grupos(by).map(x=>x.k.concat(by==='viagem'?[]:[br(x.d0)+(x.d1!==x.d0?' a '+br(x.d1):''),x.rotas.size],[x.n,x.venc,Math.max(0,x.max)]).join('\t'))).join('\n')}
 
-function cobRows(){const o=V.T.find(x=>x.i===st.sel);if(!o)return null;const q=st.q.toLowerCase();
-  const r=o.rows.filter(({p,atr})=>(st.chip==='all'||(st.chip==='venc'?atr>0:st.chip==='prazo'?atr<=0:p[8]===1))&&(!q||(p[0]+' '+p[5]+' '+p[7]+' '+p[6]+' '+vgm(p)+' '+mot(p)).toLowerCase().includes(q)));
-  r.sort((a,b)=>b.atr-a.atr);return {o,r}}
 const sit=r=>r.p[8]?'Reprovado':r.atr>0?'Em atraso':'No prazo';
-function renderCob(){
-  const x=cobRows();$('cobBody').hidden=!x;
-  if(!x){$('cobT').textContent='Escolha uma transportadora';$('cobS').textContent='Clique em “Cobrar” no ranking acima, ou escolha a transportadora no filtro, para listar as notas sem canhoto e gerar a cobrança.';return}
-  const {o,r}=x;$('cobT').textContent=o.t;
-  $('cobS').textContent=`${nf.format(o.pend)} notas sem canhoto de ${nf.format(o.n)} emitidas (${pf.format(o.pct*100)}%) · ${nf.format(o.venc)} em atraso${o.max>0?' · maior atraso: '+o.max+' dias úteis':''}.`;
-  const rep=o.rows.filter(({p})=>p[8]===1).length;
-  const C=[['venc','Em atraso',o.venc],['prazo','No prazo',o.pend-o.venc],['all','Todas',o.pend]];if(rep)C.push(['rep','Reprovadas',rep]);
-  $('chips').innerHTML=C.map(c=>`<button class="chip" type="button" data-c="${c[0]}" aria-pressed="${st.chip===c[0]}">${c[1]} · ${nf.format(c[2])}</button>`).join('');
-  $('nfs').innerHTML=r.length?r.slice(0,st.lim).map(x=>{const p=x.p;return `<tr><td><b>${esc(p[0])}</b></td><td>${esc(p[1])}</td><td>${br(B.D[p[3]])}</td><td>${br(iso(x.lim))}</td><td class="num"><span class="dias">${Math.max(0,x.atr)}</span></td><td>${esc(p[7])}</td><td>${esc(vgm(p)||'—')}</td><td>${esc(mot(p)||'—')}</td><td class="dst">${esc(p[5])}</td><td>${p[8]?'<span class="tag t-r">Reprovado</span>':x.atr>0?'<span class="tag t-v">Em atraso</span>':'<span class="tag t-p">No prazo</span>'}</td></tr>`}).join(''):'<tr><td colspan="10" class="empty">Nenhuma nota neste filtro.</td></tr>';
-  $('more').innerHTML=r.length>st.lim?`<p class="sub">Mostrando ${nf.format(st.lim)} de ${nf.format(r.length)} · <button class="chip" id="mais" type="button">Mostrar mais</button></p>`:''}
-
+// ---------- Baixas manuais ----------
+async function carregaBaixas(){
+  const docs=[];for(let a=0;;a+=1000){const {data,error}=await SBC.from('docs').select('path,data').like('path','canhotos/baixas/%').order('path').range(a,a+999);if(error)throw error;docs.push(...data);if(data.length<1000)break}
+  BX=new Map();BXD=docs;
+  for(const d of docs){const x=d.data||{},es=x.estornos||{};(x.nfs||[]).forEach((k,i)=>{if(es[k])return;const o=BX.get(k);if(!o||o.em<x.em)BX.set(k,{...x,path:d.path,item:(x.itens||[])[i]||{}})})}}
+const bxTxt=b=>`Baixa manual por <b>${esc(b.por)}</b> em ${esc(fmtEm(b.em))}<br>Canhoto físico: ${esc(fmtEm(b.quando))} · arquivado em <b>${esc(b.local)}</b>${b.obs?'<br>Obs.: '+esc(b.obs):''}`;
+let BXSEL=[];
+function abrirBaixa(lista){
+  if(!U.editor)return;BXSEL=lista.filter(x=>!BX.has(x.k));if(!BXSEL.length)return;
+  $('bxResumo').textContent=`${BXSEL.length} nota(s) selecionada(s)`+(new Set(BXSEL.map(x=>x.rota)).size===1?' da rota '+BXSEL[0].rota:'')+'.';
+  $('bxLista').innerHTML=BXSEL.slice(0,200).map(x=>`NF ${esc(x.nf)}/${esc(x.serie)} · ${br(x.d)} · ${esc(x.dest||'')}`).join('<br>')+(BXSEL.length>200?'<br>…':'');
+  const n=new Date();$('bxQuando').value=new Date(n.getTime()-n.getTimezoneOffset()*6e4).toISOString().slice(0,16);
+  $('bxObs').value='';$('bxMsg').textContent='';$('bxMsg').className='msgln';
+  $('bxQuem').textContent=`A baixa será registrada em nome de ${U.usuario}, com a data e a hora do momento da confirmação.`;
+  $('bxModal').hidden=false;$('bxLocal').focus()}
+async function salvarBaixa(e){e.preventDefault();
+  const local=$('bxLocal').value.trim(),q=$('bxQuando').value;if(!local||!q){$('bxMsg').textContent='Preencha a data e onde o canhoto foi arquivado.';$('bxMsg').className='msgln err';return}
+  $('bxOk').disabled=true;$('bxMsg').className='msgln';$('bxMsg').textContent='Salvando…';
+  const em=new Date().toISOString(),path='canhotos/baixas/'+em.replace(/[^0-9]/g,'').slice(0,17)+'-'+Math.random().toString(36).slice(2,7);
+  const data={nfs:BXSEL.map(x=>x.k),itens:BXSEL.map(x=>({nf:x.nf,serie:x.serie,emissao:x.d,rota:x.rota,transp:x.t,dest:x.dest})),quando:new Date(q).toISOString(),local,obs:$('bxObs').value.trim(),por:U.usuario,em};
+  const {error}=await SBC.from('docs').insert({path,data,updated_at:em});$('bxOk').disabled=false;
+  if(error){$('bxMsg').className='msgln err';$('bxMsg').textContent='Não consegui salvar a baixa ('+(error.message||error.code)+').';return}
+  $('bxModal').hidden=true;await carregaBaixas();calc();
+  const m=`✓ Baixa registrada em ${BXSEL.length} nota(s) por ${U.usuario} em ${fmtEm(em)}.`;$('rtMsg').className=$('nfMsg').className='msgln ok';$('rtMsg').textContent=$('nfMsg').textContent=m}
+async function estornar(path,k){
+  const d=BXD.find(x=>x.path===path);if(!d||!U.editor)return;const it=(d.data.itens||[])[d.data.nfs.indexOf(k)]||{};
+  if(!confirm(`Estornar a baixa manual da NF ${it.nf||''}? Ela volta a contar como sem canhoto.`))return;
+  const data={...d.data,estornos:{...(d.data.estornos||{}),[k]:{por:U.usuario,em:new Date().toISOString()}}};
+  const {error}=await SBC.from('docs').update({data,updated_at:new Date().toISOString()}).eq('path',path);
+  const msg=error?'Não consegui estornar ('+(error.message||error.code)+').':`Baixa da NF ${it.nf||''} estornada por ${U.usuario}.`;
+  if(!error){await carregaBaixas();calc()}
+  $('rtMsg').className=$('nfMsg').className='msgln '+(error?'err':'ok');$('rtMsg').textContent=$('nfMsg').textContent=msg}
+function renderHist(){
+  const L=[];for(const d of BXD){const x=d.data||{},es=x.estornos||{};(x.nfs||[]).forEach((k,i)=>L.push({k,x,es:es[k],it:(x.itens||[])[i]||{},path:d.path}))}
+  L.sort((a,b)=>a.x.em<b.x.em?1:-1);
+  $('bxHist').innerHTML=L.length?L.slice(0,300).map(r=>`<tr class="${r.es?'':'bx'}"><td><b>${esc(r.it.nf)}</b>/${esc(r.it.serie)}</td><td>${esc(r.it.rota)}</td><td>${esc(r.it.transp)}</td><td>${esc(fmtEm(r.x.quando))}</td><td>${esc(r.x.local)}</td><td class="dst">${esc(r.x.obs||'')}</td><td>${esc(r.x.por)}</td><td>${esc(fmtEm(r.x.em))}</td><td>${r.es?`<span class="tag t-r">Estornada por ${esc(r.es.por)} em ${esc(fmtEm(r.es.em))}</span>`:U&&U.editor?`<button class="pdfb" type="button" data-est="${esc(r.path)}" data-k="${esc(r.k)}">Estornar</button>`:''}</td></tr>`).join(''):'<tr><td colspan="9" class="empty">Nenhuma baixa manual registrada ainda.</td></tr>'}
+// Linha de nota para as consultas
+const hojeBD=()=>bdc(todayN);
+function linhaP(p){const n=B.dn[p[3]],atr=hojeBD()-bdc(n)-V.pz,k=kp(p),b=BX.get(k);
+  return {k,p,nf:p[0],serie:p[1],e:p[2],d:B.D[p[3]],t:B.T[p[4]],dest:p[5],cnpj:p[6],rota:p[7],vg:vgm(p),mot:mot(p),rep:p[8],atr,lim:addBD(n,V.pz),bx:b,st:b?'bx':'pend'}}
+function linhaO(o){return {k:kP(o[2],o[0],o[1]),nf:o[0],serie:o[1],e:o[2],d:B.D[o[3]],t:B.T[o[4]],rota:o[5],dest:o[7]||'',src:o[6],st:'ok'}}
+async function carregaOK(){if(OKL)return OKL;if(B.O){OKL=B.O;return OKL}
+  const {data,error}=await SBC.from('docs').select('data').eq('path','canhotos/ok').maybeSingle();if(error)throw error;
+  OKL=data&&data.data&&data.data.base_em===B.salvoEm?data.data.O:[];return OKL}
+const tagSt=x=>x.st==='ok'?`<span class="tag t-o">Com canhoto · ${x.src===1?'relatório':'EasyDoc'}</span>`:x.st==='bx'?'<span class="tag t-b">Baixa manual</span>':x.rep?'<span class="tag t-r">Imagem reprovada</span>':x.atr>0?`<span class="tag t-v">Sem canhoto · ${x.atr} d.u. de atraso</span>`:'<span class="tag t-p">Sem canhoto · no prazo</span>';
+async function renderNf(){
+  const toks=[...new Set(st.nfq.split(/[\s,;]+/).map(nz).filter(Boolean))];if(!toks.length){$('nfRes').innerHTML='';return}
+  const set=new Set(toks),L=[];
+  for(const p of B.P)if(set.has(nz(p[0])))L.push(linhaP(p));
+  let okErr='';try{for(const o of await carregaOK())if(set.has(nz(o[0])))L.push(linhaO(o))}catch(e){okErr=' (não consegui ler a lista de notas com canhoto: '+(e.message||e)+')'}
+  const ach=new Set(L.map(x=>nz(x.nf))),falta=toks.filter(t=>!ach.has(t));
+  $('nfMsg').className='msgln'+(falta.length?' err':'');
+  $('nfMsg').textContent=`${L.length} nota(s) encontrada(s)`+(falta.length?` · não encontrada(s) no relatório: ${falta.join(', ')}`:'')+okErr+(OKL&&!OKL.length&&!okErr?' · a lista de notas com canhoto aparece depois do próximo envio de arquivos.':'');
+  $('nfRes').innerHTML=L.map(x=>`<div class="nfk" style="--c:${x.st==='ok'?'#2E8B4A':x.st==='bx'?'#175CD3':x.atr>0?'#B42318':'#D08A06'}"><h3>NF ${esc(x.nf)}/${esc(x.serie)} ${tagSt(x)}</h3>
+    <dl><dt>Emissão</dt><dd>${br(x.d)}${x.lim?' · prazo até '+br(iso(x.lim)):''}</dd><dt>Emissor</dt><dd>${esc(B.E[x.e])}</dd><dt>Transportadora</dt><dd>${esc(x.t)}</dd><dt>Rota</dt><dd>${esc(x.rota||'—')}</dd>${x.p?`<dt>Viagem</dt><dd>${esc(x.vg||'—')}</dd><dt>Motorista</dt><dd>${esc(x.mot||'—')}</dd>`:''}<dt>Destinatário</dt><dd>${esc(x.dest||'—')}${x.cnpj?' · '+esc(fmtCnpj(x.cnpj)):''}</dd></dl>
+    ${x.bx?`<div class="bxi">${bxTxt(x.bx)}</div>`:''}
+    <div class="acts">${x.st==='pend'&&U.editor?`<button class="btn" type="button" data-bxk="${esc(x.k)}">✍ Dar baixa manual</button>`:''}${x.bx&&U.editor?`<button class="pdfb" type="button" data-est="${esc(x.bx.path)}" data-k="${esc(x.k)}">Estornar baixa</button>`:''}${x.rota?`<button class="go" type="button" data-rota="${esc(x.rota)}">Ver rota ${esc(x.rota)}</button>`:''}</div></div>`).join('')}
+let RTL=[];
+async function renderRota(){
+  const r=st.rt.trim().toUpperCase();if(!r){$('rtRes').innerHTML='';return}
+  const de=$('rtDe').value||B.D[0],ate=$('rtAte').value||B.D[B.D.length-1],ok=d=>d>=de&&d<=ate;
+  let L=B.P.filter(p=>String(p[7]||'').trim().toUpperCase()===r&&ok(B.D[p[3]])).map(linhaP);
+  if(st.rtm==='all'){try{L=L.concat((await carregaOK()).filter(o=>String(o[5]||'').trim().toUpperCase()===r&&ok(B.D[o[3]])).map(linhaO))}catch(e){}}
+  const nP=L.filter(x=>x.st==='pend').length,nB=L.filter(x=>x.st==='bx').length,nO=L.filter(x=>x.st==='ok').length;
+  RTL=L.filter(x=>st.rtm==='all'||x.st===st.rtm).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:(a.vg<b.vg?-1:a.vg>b.vg?1:+a.nf-+b.nf));
+  document.querySelectorAll('#rtMostra .chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.m===st.rtm));
+  const tr=[...new Set(L.map(x=>x.t))],mots=[...new Set(L.map(x=>x.mot).filter(Boolean))];
+  const pode=U.editor&&RTL.some(x=>x.st==='pend');
+  $('rtRes').innerHTML=`<div class="rsum"><span>Rota <b>${esc(r)}</b></span><span>Emissão ${br(de)} a ${br(ate)}</span><span>Sem canhoto <b style="color:var(--bad)">${nf.format(nP)}</b></span><span>Baixadas manualmente <b style="color:#175CD3">${nf.format(nB)}</b></span>${st.rtm==='all'?`<span>Com canhoto <b style="color:var(--ok)">${nf.format(nO)}</b></span>`:''}<span class="sub">${esc(tr.join(', '))}${mots.length?' · motoristas: '+esc(mots.slice(0,4).join(', '))+(mots.length>4?'…':''):''}</span></div>`+
+   (RTL.length?`<div class="wrapT tall"><table class="nfs"><thead><tr>${pode?'<th><input type="checkbox" class="ck" id="rtAll" aria-label="Marcar todas"></th>':''}<th>NF/Série</th><th>Emissão</th><th>Prazo até</th><th>Viagem</th><th>Motorista</th><th>Destinatário</th><th>Transportadora</th><th>Situação</th></tr></thead><tbody>${RTL.map((x,i)=>`<tr class="${x.st==='bx'?'bx':''}">${pode?`<td>${x.st==='pend'?`<input type="checkbox" class="ck" data-i="${i}" aria-label="Marcar NF ${esc(x.nf)}">`:''}</td>`:''}<td><b>${esc(x.nf)}</b>/${esc(x.serie)}</td><td>${br(x.d)}</td><td>${x.lim?br(iso(x.lim)):'—'}</td><td>${esc(x.vg||'—')}</td><td>${esc(x.mot||'—')}</td><td class="dst">${esc(x.dest)}</td><td>${esc(x.t)}</td><td>${tagSt(x)}${x.bx?`<div class="sub">${esc(x.bx.por)} · ${esc(fmtEm(x.bx.em))} · ${esc(x.bx.local)}</div>`:''}</td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">Nenhuma nota desta rota neste filtro.</p>')+
+   (pode?'<div class="bxbar"><span id="rtSel">0 nota(s) marcada(s)</span><button class="btn" type="button" id="rtBaixa" disabled>✍ Dar baixa nas marcadas</button></div>':'')}
+function rtMarcadas(){return [...document.querySelectorAll('#rtRes .ck[data-i]:checked')].map(c=>RTL[+c.dataset.i])}
+function rtAtual(){const n=rtMarcadas().length;if($('rtSel'))$('rtSel').textContent=n+' nota(s) marcada(s)';if($('rtBaixa'))$('rtBaixa').disabled=!n}
 function renderWk(){
   const W=new Map(),emi=+$('emi').value,tra=V.tra;
   for(const a of B.A)if(B.D[a[1]]>=V.de&&B.D[a[1]]<=V.ate&&(emi<0||a[2]===emi)&&(tra<0||a[0]===tra)){const t=B.dn[a[1]],w=t-(new Date(t*864e5).getUTCDay()+6)%7,o=W.get(w)||{n:0,p:0};o.n+=a[3];o.p+=a[3]-a[4];W.set(w,o)}
   const L=[...W.entries()].sort((a,b)=>a[0]-b[0]),mx=Math.max(1,...L.map(x=>x[1].n));
   $('wk').innerHTML=L.map(([w,o])=>`<span>${br(iso(w)).slice(0,5)}</span><div class="b" style="width:${(o.n/mx*100).toFixed(1)}%" title="${nf.format(o.n)} emitidas"><i style="width:${(o.p/o.n*100).toFixed(1)}%"></i></div><span class="num">${nf.format(o.p)} · ${Math.round(o.p/o.n*100)}%</span>`).join('')}
 
-function msgText(){const {o,r}=cobRows(),fe=$('fech').value;
-  const head=`Prezados, ${o.t},\n\nNo nosso confronto entre as notas fiscais emitidas e os canhotos recebidos via EasyDoc, constam ${r.length} nota(s) sem canhoto digitalizado${st.chip==='venc'?` além do prazo de ${V.pz} dias úteis após a emissão`:''}, emitidas entre ${br(V.de)} e ${br(V.ate)}.\n\nSolicitamos o envio dos canhotos assinados destas notas o quanto antes.${fe?` Canhotos que continuarem em aberto na data de fechamento (${br(fe)}) terão o pagamento do frete correspondente retido até a regularização.`:''} Caso algum já tenha sido enviado, por favor nos informe a data do envio.\n\nRelação (NF/série · emissão · dias úteis de atraso · rota · viagem · motorista · destinatário):\n`;
-  return head+r.map(x=>`${x.p[0]}/${x.p[1]} · ${br(B.D[x.p[3]])} · ${Math.max(0,x.atr)} d.u. · ${x.p[7]} · ${vgm(x.p)||'-'} · ${mot(x.p)||'-'} · ${x.p[5]}${x.p[8]?' · imagem reprovada, reenviar':''}`).join('\n')+'\n\nObrigado.\nNexxa'}
-function tsv(){const {r}=cobRows();return ['NF\tSérie\tEmissão\tPrazo até\tAtraso (dias úteis)\tRota\tViagem\tMotorista\tPlaca\tDestinatário\tCNPJ destinatário\tSituação'].concat(r.map(x=>{const p=x.p;return [p[0],p[1],br(B.D[p[3]]),br(iso(x.lim)),Math.max(0,x.atr),p[7],vgm(p),p[10]||'',p[11]||'',p[5],fmtCnpj(p[6]),sit(x)].join('\t')})).join('\n')}
+function msgText(o){const fe=$('fech').value,r=[...o.rows].filter(x=>x.atr>0).sort((a,b)=>b.atr-a.atr),L=r.length?r:[...o.rows].sort((a,b)=>b.atr-a.atr);
+  const head=`Prezados, ${o.t},\n\nNo nosso confronto entre as notas fiscais emitidas e os canhotos recebidos via EasyDoc, constam ${L.length} nota(s) sem canhoto digitalizado${r.length?` além do prazo de ${V.pz} dias úteis após a emissão`:''}, emitidas entre ${br(V.de)} e ${br(V.ate)}.\n\nSolicitamos o envio dos canhotos assinados destas notas o quanto antes.${fe?` Canhotos que continuarem em aberto na data de fechamento (${br(fe)}) terão o pagamento do frete correspondente retido até a regularização.`:''} Caso algum já tenha sido enviado, por favor nos informe a data do envio.\n\nRelação (NF/série · emissão · dias úteis de atraso · rota · viagem · motorista · destinatário):\n`;
+  return head+L.map(x=>`${x.p[0]}/${x.p[1]} · ${br(B.D[x.p[3]])} · ${Math.max(0,x.atr)} d.u. · ${x.p[7]} · ${vgm(x.p)||'-'} · ${mot(x.p)||'-'} · ${x.p[5]}${x.p[8]?' · imagem reprovada, reenviar':''}`).join('\n')+'\n\nObrigado.\nNexxa'}
+function tsv(o){return ['NF\tSérie\tEmissão\tPrazo até\tAtraso (dias úteis)\tRota\tViagem\tMotorista\tPlaca\tDestinatário\tCNPJ destinatário\tSituação'].concat([...o.rows].sort((a,b)=>b.atr-a.atr).map(x=>{const p=x.p;return [p[0],p[1],br(B.D[p[3]]),br(iso(x.lim)),Math.max(0,x.atr),p[7],vgm(p),p[10]||'',p[11]||'',p[5],fmtCnpj(p[6]),sit(x)].join('\t')})).join('\n')}
 function resumo(){return ['Transportadora\tEmitidas\tSem canhoto\t% pendente\tEm atraso (> '+V.pz+' dias úteis)\tMaior atraso (dias úteis)'].concat([...V.T].sort((a,b)=>b.pend-a.pend).map(o=>[o.t,o.n,o.pend,pf.format(o.pct*100)+'%',o.venc,Math.max(0,o.max)].join('\t'))).join('\n')}
-function show(t,lbl){$('msg').value=t;$('msgBox').style.display='block';$('cpOk').textContent=lbl||'';copy(t)}
-function copy(t){const fail=()=>{$('cpOk').textContent='Selecione o texto e copie com Ctrl+C.';$('msg').select()};try{navigator.clipboard.writeText(t).then(()=>$('cpOk').textContent='✓ Copiado para a área de transferência.',fail)}catch(e){fail()}}
+function rk(t,lbl){copyBox(t,'rkBox','rkTa','rkMsg',lbl)}
 function copyBox(t,box,ta,ok,msg){const f=()=>{$(box).style.display='block';$(ta).value=t;$(ta).select();$(ok).textContent='Selecione o texto e copie com Ctrl+C.'};
   try{navigator.clipboard.writeText(t).then(()=>{$(ok).className='msgln ok';$(ok).textContent=msg},f)}catch(e){f()}}
 
@@ -433,7 +531,7 @@ async function loadPDF(){
 let LOGO=null;
 async function logo(){if(LOGO)return LOGO;try{const b=await (await fetch('/logo-nexxa.png')).blob();LOGO=await new Promise((ok,no)=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.onerror=no;fr.readAsDataURL(b)})}catch(e){LOGO=''}return LOGO}
 const pt=s=>String(s??'').replace(/[–—]/g,'-').replace(/[“”]/g,'"');
-function pdfNote(t,cls){for(const id of ['pdfMsg1','pdfMsg2']){$(id).className='msgln'+(cls?' '+cls:'');$(id).textContent=t}}
+function pdfNote(t,cls){for(const id of ['pdfMsg1','rkMsg']){$(id).className='msgln'+(cls?' '+cls:'');$(id).textContent=t}}
 async function gerarPDF(ti){
   const o=V.T.find(x=>x.i===ti);
   if(!o||!o.pend){pdfNote('Esta transportadora não tem notas sem canhoto no filtro atual.','err');return}
@@ -492,38 +590,45 @@ async function gerarPDF(ti){
 
 // ---------- Eventos ----------
 ['de','ate','emi'].forEach(id=>$(id).addEventListener('change',()=>B&&calc()));
-$('tra').addEventListener('change',()=>{if(!B)return;if(+$('tra').value<0)st.sel=null;st.chip='venc';st.q='';$('q').value='';calc()});
+$('tra').addEventListener('change',()=>{if(B)calc()});
 $('prazo').addEventListener('input',()=>{try{localStorage.setItem('canhoto-prazo-du',$('prazo').value)}catch(e){}B&&calc()});
 $('fech').addEventListener('change',()=>{try{localStorage.setItem('canhoto-fech',$('fech').value)}catch(e){}pdfNote('')});
 document.querySelector('.quick').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b||!B)return;const last=B.D[B.D.length-1],q=b.dataset.q;
   $('de').value=q==='all'?B.D[0]:q==='mes'?last.slice(0,8)+'01':iso(dn(last)-29);if($('de').value<B.D[0])$('de').value=B.D[0];$('ate').value=last;calc()});
-const cobrar=t=>{st.sel=t;st.q='';$('q').value='';st.lim=200;$('msgBox').style.display='none';st.chip=V.T.find(x=>x.i===t).venc?'venc':'all';render();abrir('cobranca')};
-$('rank').addEventListener('click',e=>{const b=e.target.closest('.go');if(b)cobrar(+b.dataset.t)});
+$('rank').addEventListener('click',e=>{const m=e.target.closest('[data-msg]'),x=e.target.closest('[data-xls]');const o=V&&V.T.find(z=>z.i===+(m||x||{dataset:{}}).dataset[m?'msg':'xls']);if(!o)return;
+  if(m)rk(msgText(o),'✓ Mensagem de cobrança de '+o.t+' copiada. Cole no e-mail ou WhatsApp.');else rk(tsv(o),'✓ Lista de '+o.t+' copiada. Cole no Excel ou no Google Sheets.')});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-pdf]');if(b&&V)gerarPDF(+b.dataset.pdf)});
 const th=document.querySelector('.rank thead');
 th.addEventListener('click',e=>{const h=e.target.closest('th[data-s]');if(!h)return;const s=h.dataset.s;st.dir=st.sort===s?-st.dir:(s==='t'?1:-1);st.sort=s;render()});
 th.addEventListener('keydown',e=>{if(e.key==='Enter')e.target.click()});
-$('chips').addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;st.chip=c.dataset.c;st.lim=200;renderCob()});
-$('q').addEventListener('input',e=>{st.q=e.target.value;st.lim=200;renderCob()});
-$('more').addEventListener('click',e=>{if(e.target.id==='mais'){st.lim+=500;renderCob()}});
 $('vgBy').addEventListener('click',e=>{const c=e.target.closest('[data-g]');if(!c||!V)return;st.vg=c.dataset.g;st.vlim=150;renderVg()});
 $('vgQ').addEventListener('input',e=>{st.vq=e.target.value;st.vlim=150;V&&renderVg()});
 $('vgMore').addEventListener('click',e=>{if(e.target.id==='vgMais'){st.vlim+=500;renderVg()}});
-$('cpMsg').addEventListener('click',()=>show(msgText()));
-$('cpTsv').addEventListener('click',()=>show(tsv(),'Cole no Excel ou no Google Sheets.'));
-$('cpNow').addEventListener('click',()=>copy($('msg').value));
-$('cpResumo').addEventListener('click',()=>{if(st.sel===null){st.sel=[...V.T].sort((a,b)=>b.pend-a.pend)[0].i;render()}show(resumo(),'Resumo de todas as transportadoras.');abrir('cobranca')});
-$('pdfCob').addEventListener('click',()=>{if(st.sel!==null)gerarPDF(st.sel)});
-$('pdfTra').addEventListener('click',()=>{if(!V)return;const t=V.tra>=0?V.tra:(V.T.filter(o=>o.pend).length===1?V.T.find(o=>o.pend).i:-1);
-  if(t<0){pdfNote('Escolha a transportadora no filtro acima (ou use o botão PDF na linha dela) para gerar o PDF.','err');$('tra').focus();return}gerarPDF(t)});
+$('cpResumo').addEventListener('click',()=>V&&rk(resumo(),'✓ Resumo de todas as transportadoras copiado.'));
+// Consulta de NF
+$('nfForm').addEventListener('submit',e=>{e.preventDefault();st.nfq=$('nfQ').value;if(B)renderNf()});
+$('nfQ').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('nfForm').requestSubmit()}});
+$('nfLimpa').addEventListener('click',()=>{st.nfq='';$('nfQ').value='';$('nfRes').innerHTML='';$('nfMsg').textContent=''});
+// Consulta de rota
+$('rtForm').addEventListener('submit',e=>{e.preventDefault();st.rt=$('rtQ').value;$('rtMsg').textContent='';if(B)renderRota()});
+$('rtMostra').addEventListener('click',e=>{const c=e.target.closest('[data-m]');if(!c)return;st.rtm=c.dataset.m;if(B&&st.rt)renderRota()});
+$('rtRes').addEventListener('change',e=>{if(e.target.id==='rtAll'){document.querySelectorAll('#rtRes .ck[data-i]').forEach(c=>c.checked=e.target.checked)}rtAtual()});
+$('rtRes').addEventListener('click',e=>{if(e.target.id==='rtBaixa')abrirBaixa(rtMarcadas())});
+document.addEventListener('click',e=>{const a=e.target.closest('[data-bxk]');if(a){const x=B.P.map(linhaP).find(y=>y.k===a.dataset.bxk);if(x)abrirBaixa([x])}
+  const es=e.target.closest('[data-est]');if(es)estornar(es.dataset.est,es.dataset.k);
+  const ro=e.target.closest('[data-rota]');if(ro){$('rtQ').value=ro.dataset.rota;st.rt=ro.dataset.rota;abrir('rotas');renderRota()}});
+$('bxForm').addEventListener('submit',salvarBaixa);
+$('bxCancel').addEventListener('click',()=>{$('bxModal').hidden=true});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('bxModal').hidden=true});
 $('upBtn').addEventListener('click',()=>$('up').click());
 const links=[...document.querySelectorAll('.side a')];
-function route(){const h=(location.hash||'#resumo').slice(1),det=['ranking','cobranca','semanas','metodo'].includes(h),res=det?'':(h==='viagens'?'viagens':'resumo');
-  $('app').dataset.view=det?'det':'res';links.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+(det?h:res)));
-  const el=$(det?h:res);if(el)requestAnimationFrame(()=>el.scrollIntoView({behavior:'smooth'}))}
+const VIEW={resumo:'res',viagens:'res',atraso:'res',nf:'nf',rotas:'rt',ranking:'det',semanas:'det',metodo:'det'};
+function route(){let h=(location.hash||'#resumo').slice(1);if(!VIEW[h])h='resumo';
+  $('app').dataset.view=VIEW[h];links.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+h));
+  const el=$(h);if(el)requestAnimationFrame(()=>el.scrollIntoView({behavior:'smooth'}));if(h==='nf')setTimeout(()=>$('nfQ').focus(),50)}
 window.addEventListener('hashchange',route);route();
 const abrir=id=>{if(location.hash==='#'+id)route();else location.hash=id};
-$('mxb').addEventListener('click',e=>{const b=e.target.closest('.lnk');if(b)cobrar(+b.dataset.t)});
+$('mxb').addEventListener('click',e=>{const b=e.target.closest('.lnk');if(b){$('tra').value=b.dataset.t;calc();$('resumo').scrollIntoView({behavior:'smooth'})}});
 $('cpAtr').addEventListener('click',()=>V&&copyBox(atrTsv(),'atBox','atMsg','cpAtrOk','✓ Quadro copiado. Cole no Excel ou no e-mail.'));
 $('cpVg').addEventListener('click',()=>V&&copyBox(vgTsv(),'vgBox','vgMsg','cpVgOk','✓ Tabela copiada. Cole no Excel ou no e-mail.'));
 
@@ -559,10 +664,13 @@ $('up').addEventListener('change',async e=>{
     $('status').textContent='Buscando motoristas e viagens nas rotas da Torre…';
     let en;try{const t=await torreMap();en={hit:aplicaTorre(base.P,base.D,t),msg:torreTxt(t)}}catch(x){en={hit:0,msg:'rotas da Torre (não consegui ler: '+(x.message||x)+')'}}
     $('status').textContent='Salvando a base para todos…';
+    const O=base.O;delete base.O;
     const {error}=await SBC.from('docs').upsert({path:'canhotos/base',data:{base,por:U.usuario,em,arquivos:arq},updated_at:em});
+    let okInfo='';if(!error){const r2=await SBC.from('docs').upsert({path:'canhotos/ok',data:{base_em:em,O},updated_at:em});if(r2.error)okInfo=' · atenção: a lista das notas com canhoto não foi salva ('+(r2.error.message||r2.error.code)+'); a consulta de NF só achará as notas sem canhoto'}
+    base.salvoEm=em;base.O=O;
     const info=` · motorista e viagem encontrados em ${nf.format(en.hit)} notas pelas ${en.msg}`;
     if(error){load(base,'Arquivos lidos, mas NÃO foram salvos no banco ('+(error.message||error.code)+'). Só você está vendo esta versão'+info);return}
-    load(base,'Base atualizada agora por '+U.usuario+' e salva para todos ('+arq.join(', ')+')'+info)}
+    load(base,'Base atualizada agora por '+U.usuario+' e salva para todos ('+arq.join(', ')+')'+info+okInfo)}
   catch(err){$('status').textContent='Não consegui ler os arquivos: '+err.message}});
 
 // ---------- Login ----------
@@ -573,7 +681,9 @@ async function carregar(){
   const {data,error}=await SBC.from('docs').select('data').eq('path','canhotos/base').maybeSingle();
   if(error){$('lead').textContent='Não consegui ler a base de canhotos ('+(error.message||error.code)+').';return}
   if(!data){$('lead').textContent=U.editor?'Nenhuma base enviada ainda. Clique em “⬆ Atualizar dados” e selecione o relatório de NFs e o export do EasyDoc.':'Nenhuma base enviada ainda. Peça a quem atualiza os canhotos para enviar os arquivos.';return}
-  const d=data.data,orig='Base enviada por '+d.por+' em '+fmtEm(d.em)+(d.arquivos?' ('+d.arquivos.join(', ')+')':'');load(d.base,orig);
+  const d=data.data,orig='Base enviada por '+d.por+' em '+fmtEm(d.em)+(d.arquivos?' ('+d.arquivos.join(', ')+')':'');
+  try{await carregaBaixas()}catch(x){BX=new Map();BXD=[]}
+  d.base.salvoEm=d.em;load(d.base,orig);
   const st0=$('status').textContent;$('vgCov').textContent='Buscando motoristas e viagens nas rotas da Torre…';
   try{const t=await torreMap(),hit=aplicaTorre(B.P,B.D,t);B.torre={hit,txt:torreTxt(t)};calc();$('status').textContent=st0+' Motoristas e viagens das '+torreTxt(t)+'.'}
   catch(x){B.torre={hit:0,err:x.message||String(x)};calc()}}
