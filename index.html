@@ -217,11 +217,12 @@ tr.bx td{background:#F5F8FF}
 </style>
 <section class="sec" data-v="nf" id="nf">
   <h2>Consulta de NF</h2>
-  <p class="note">Digite ou cole um ou mais números de nota (separados por espaço, vírgula ou linha) para ver a situação do canhoto. A busca vale para todas as notas do relatório, com ou sem canhoto.</p>
+  <p class="note">Busque pelo número da nota (pode colar várias, separadas por espaço, vírgula ou linha) e/ou pelo código do cliente (ex.: NOS-1110395, MTN-BET) ou CNPJ do cliente. A busca vale para todas as notas do relatório, com ou sem canhoto.</p>
   <div class="box">
-    <form class="tools" id="nfForm"><textarea id="nfQ" rows="1" placeholder="Ex.: 906512  906513  910024" aria-label="Números das notas"></textarea><button class="btn" type="submit">🔎 Consultar</button><button class="btn sec" type="button" id="nfLimpa">Limpar</button></form>
+    <form class="tools" id="nfForm"><textarea id="nfQ" rows="1" placeholder="Número da NF (ex.: 906512 906513)" aria-label="Números das notas"></textarea><input id="cliQ" list="cliList" placeholder="Código do cliente ou CNPJ" aria-label="Código do cliente ou CNPJ" autocomplete="off" style="max-width:280px"><datalist id="cliList"></datalist><button class="btn" type="submit">🔎 Consultar</button><button class="btn sec" type="button" id="nfLimpa">Limpar</button></form>
     <p class="msgln" id="nfMsg" role="status" style="margin:8px 0 0"></p>
     <div class="nfc" id="nfRes"></div>
+    <div id="cliRes"></div>
   </div>
 </section>
 
@@ -344,7 +345,7 @@ const AT=[['No prazo','#2E8B4A'],['1–2 dias','#FDB022'],['3–4 dias','#F79009
 const faixa=a=>a<=0?0:Math.min(AT.length-1,Math.ceil(a/2));
 const TRUCK='<svg viewBox="0 0 64 44" aria-hidden="true"><rect x="3" y="6" width="36" height="24" rx="3" fill="currentColor"/><path d="M41 13h11.5l8.5 9.5V30H41z" fill="currentColor"/><path d="M45 16h6.5l5 6H45z" fill="#0B3B22"/><circle cx="15" cy="33" r="5.5" fill="currentColor" stroke="#0B3B22" stroke-width="2.5"/><circle cx="50" cy="33" r="5.5" fill="currentColor" stroke="#0B3B22" stroke-width="2.5"/>';
 const ICO={doc:TRUCK+'<rect x="13" y="11" width="15" height="14" rx="1.5" fill="#0B3B22"/><path d="M16 15h9M16 19h9M16 22h6" stroke="currentColor" stroke-width="1.6"/></svg>',ok:TRUCK+'<circle cx="21" cy="18" r="8" fill="#0B3B22"/><path d="M17 18l3 3 5.5-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',pend:TRUCK+'<circle cx="21" cy="18" r="8" fill="#0B3B22"/><path d="M21 13.5V18l3 2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',venc:TRUCK+'<circle cx="21" cy="18" r="8" fill="#0B3B22"/><path d="M21 13v6" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="21" cy="22.5" r="1.4" fill="currentColor"/></svg>'};
-let B=null,V=null,OKL=null,BX=new Map(),BXD=[];const st={rt:'',rtm:'pend',nfq:'',sel:null,chip:'venc',q:'',lim:200,sort:'pend',dir:-1,vg:'viagem',vq:'',vlim:150};
+let B=null,V=null,OKL=null,BX=new Map(),BXD=[],CLL=[];const st={rt:'',rtm:'pend',nfq:'',cli:'',sel:null,chip:'venc',q:'',lim:200,sort:'pend',dir:-1,vg:'viagem',vq:'',vlim:150};
 try{const p=localStorage.getItem('canhoto-prazo-du');if(p!==null&&+p>=0)$('prazo').value=p;const f=localStorage.getItem('canhoto-fech');if(f)$('fech').value=f}catch(e){}
 const mot=p=>p[10]?p[10]+(p[11]?' ('+p[11]+')':''):'';
 const vgm=p=>String(p[9]||'').trim();
@@ -361,6 +362,7 @@ function load(base,origem){
   if(tv&&+tv<B.T.length)$('tra').value=tv;
   $('baseTxt').textContent='emissões até '+br(B.D[B.D.length-1]);
   $('rtDe').value=B.D[0];$('rtAte').value=B.D[B.D.length-1];OKL=null;
+  $('cliList').innerHTML=[...new Set(B.P.map(p=>String(p[5]||'').trim().toUpperCase()).filter(Boolean))].sort().map(c=>`<option value="${esc(c)}">`).join('');
   $('rtList').innerHTML=[...new Set(B.P.map(p=>String(p[7]||'').trim().toUpperCase()).filter(Boolean))].sort().map(r=>`<option value="${esc(r)}">`).join('');
   const mo=B.P.filter(p=>p[10]).length;
   $('status').textContent=origem+' · '+nf.format(B.fontes.nfs)+' NFs no relatório e '+nf.format(B.fontes.easydoc)+' capturas no EasyDoc, emissões de '+br(B.D[0])+' a '+br(B.D[B.D.length-1])+(B.fontes.semData?' · '+B.fontes.semData+' linhas sem data de emissão ignoradas':'')+'.';
@@ -395,7 +397,7 @@ function render(){
     <td class="num ${o.venc?'vb':''}">${nf.format(o.venc)}</td>
     <td><div class="age" title="${AT.map((g,j)=>g[0]+': '+o.at[j]).join(' · ')}">${o.pend?o.at.map((n,j)=>`<span style="width:${(n/o.pend*100).toFixed(2)}%;background:${AT[j][1]}"></span>`).join(''):''}</div></td>
     <td class="num">${o.pend&&o.max>0?o.max+' d.u.':'—'}</td><td style="white-space:nowrap">${o.pend?`<button class="go" data-msg="${o.i}" type="button">✉ Cobrança</button> <button class="go" data-xls="${o.i}" type="button">Excel</button> <button class="pdfb" data-pdf="${o.i}" type="button">PDF</button>`:''}</td></tr>`}).join('');
-  renderAtr();renderVg();renderWk();if(st.rt)renderRota();if(st.nfq)renderNf();renderHist()}
+  renderAtr();renderVg();renderWk();if(st.rt)renderRota();if(st.nfq||st.cli)renderNf();renderHist()}
 
 function atrTot(){return AT.map((g,j)=>V.T.reduce((s,o)=>s+o.at[j],0))}
 function renderAtr(){
@@ -456,7 +458,7 @@ async function salvarBaixa(e){e.preventDefault();
   const data={nfs:BXSEL.map(x=>x.k),itens:BXSEL.map(x=>({nf:x.nf,serie:x.serie,emissao:x.d,rota:x.rota,transp:x.t,dest:x.dest})),quando:new Date(q).toISOString(),local,obs:$('bxObs').value.trim(),por:U.usuario,em};
   const {error}=await SBC.from('docs').insert({path,data,updated_at:em});$('bxOk').disabled=false;
   if(error){$('bxMsg').className='msgln err';$('bxMsg').textContent='Não consegui salvar a baixa ('+(error.message||error.code)+').';return}
-  $('bxModal').hidden=true;await carregaBaixas();calc();
+  $('bxModal').hidden=true;await carregaBaixas();calc();if(st.nfq||st.cli)await renderNf();
   const m=`✓ Baixa registrada em ${BXSEL.length} nota(s) por ${U.usuario} em ${fmtEm(em)}.`;$('rtMsg').className=$('nfMsg').className='msgln ok';$('rtMsg').textContent=$('nfMsg').textContent=m}
 async function estornar(path,k){
   const d=BXD.find(x=>x.path===path);if(!d||!U.editor)return;const it=(d.data.itens||[])[d.data.nfs.indexOf(k)]||{};
@@ -464,7 +466,7 @@ async function estornar(path,k){
   const data={...d.data,estornos:{...(d.data.estornos||{}),[k]:{por:U.usuario,em:new Date().toISOString()}}};
   const {error}=await SBC.from('docs').update({data,updated_at:new Date().toISOString()}).eq('path',path);
   const msg=error?'Não consegui estornar ('+(error.message||error.code)+').':`Baixa da NF ${it.nf||''} estornada por ${U.usuario}.`;
-  if(!error){await carregaBaixas();calc()}
+  if(!error){await carregaBaixas();calc();if(st.nfq||st.cli)await renderNf()}
   $('rtMsg').className=$('nfMsg').className='msgln '+(error?'err':'ok');$('rtMsg').textContent=$('nfMsg').textContent=msg}
 function renderHist(){
   const L=[];for(const d of BXD){const x=d.data||{},es=x.estornos||{};(x.nfs||[]).forEach((k,i)=>L.push({k,x,es:es[k],it:(x.itens||[])[i]||{},path:d.path}))}
@@ -480,7 +482,10 @@ async function carregaOK(){if(OKL)return OKL;if(B.O){OKL=B.O;return OKL}
   OKL=data&&data.data&&data.data.base_em===B.salvoEm?data.data.O:[];return OKL}
 const tagSt=x=>x.st==='ok'?`<span class="tag t-o">Com canhoto · ${x.src===1?'relatório':'EasyDoc'}</span>`:x.st==='bx'?'<span class="tag t-b">Baixa manual</span>':x.rep?'<span class="tag t-r">Imagem reprovada</span>':x.atr>0?`<span class="tag t-v">Sem canhoto · ${x.atr} d.u. de atraso</span>`:'<span class="tag t-p">Sem canhoto · no prazo</span>';
 async function renderNf(){
-  const toks=[...new Set(st.nfq.split(/[\s,;]+/).map(nz).filter(Boolean))];if(!toks.length){$('nfRes').innerHTML='';return}
+  const toks=[...new Set(st.nfq.split(/[\s,;]+/).map(nz).filter(Boolean))],cq=st.cli.trim().toUpperCase();
+  if(cq)return renderCli(cq,toks);
+  $('cliRes').innerHTML='';
+  if(!toks.length){$('nfRes').innerHTML='';return}
   const set=new Set(toks),L=[];
   for(const p of B.P)if(set.has(nz(p[0])))L.push(linhaP(p));
   let okErr='';try{for(const o of await carregaOK())if(set.has(nz(o[0])))L.push(linhaO(o))}catch(e){okErr=' (não consegui ler a lista de notas com canhoto: '+(e.message||e)+')'}
@@ -491,6 +496,24 @@ async function renderNf(){
     <dl><dt>Emissão</dt><dd>${br(x.d)}${x.lim?' · prazo até '+br(iso(x.lim)):''}</dd><dt>Emissor</dt><dd>${esc(B.E[x.e])}</dd><dt>Transportadora</dt><dd>${esc(x.t)}</dd><dt>Rota</dt><dd>${esc(x.rota||'—')}</dd>${x.p?`<dt>Viagem</dt><dd>${esc(x.vg||'—')}</dd><dt>Motorista</dt><dd>${esc(x.mot||'—')}</dd>`:''}<dt>Destinatário</dt><dd>${esc(x.dest||'—')}${x.cnpj?' · '+esc(fmtCnpj(x.cnpj)):''}</dd></dl>
     ${x.bx?`<div class="bxi">${bxTxt(x.bx)}</div>`:''}
     <div class="acts">${x.st==='pend'&&U.editor?`<button class="btn" type="button" data-bxk="${esc(x.k)}">✍ Dar baixa manual</button>`:''}${x.bx&&U.editor?`<button class="pdfb" type="button" data-est="${esc(x.bx.path)}" data-k="${esc(x.k)}">Estornar baixa</button>`:''}${x.rota?`<button class="go" type="button" data-rota="${esc(x.rota)}">Ver rota ${esc(x.rota)}</button>`:''}</div></div>`).join('')}
+// Consulta pelo código do cliente (nome do destinatário) ou CNPJ
+async function renderCli(cq,toks){
+  $('nfRes').innerHTML='';const cd=dig(cq),porCnpj=cd.length>=8&&cd.length===cq.replace(/[.\/\-\s]/g,'').length,nset=new Set(toks);
+  const P=B.P.map(p=>[p,String(p[5]||'').trim().toUpperCase()]);
+  let exato=P.some(([p,c])=>c===cq);
+  const casa=(c,cn)=>porCnpj?String(cn||'').startsWith(cd):exato?c===cq:c.includes(cq);
+  let L=P.filter(([p,c])=>casa(c,p[6])&&(!nset.size||nset.has(nz(p[0])))).map(([p])=>linhaP(p));
+  let okErr='';if(!porCnpj){try{for(const o of await carregaOK()){const c=String(o[7]||'').trim().toUpperCase();if(casa(c,'')&&(!nset.size||nset.has(nz(o[0]))))L.push(linhaO(o))}}catch(e){okErr=' · não consegui ler as notas com canhoto'}}
+  L.sort((a,b)=>({pend:0,bx:1,ok:2})[a.st]-({pend:0,bx:1,ok:2})[b.st]||(a.d<b.d?1:a.d>b.d?-1:0));
+  const nP=L.filter(x=>x.st==='pend').length,nB=L.filter(x=>x.st==='bx').length,nO=L.filter(x=>x.st==='ok').length,cls=[...new Set(L.map(x=>String(x.dest||'').toUpperCase()))];
+  $('nfMsg').className='msgln'+(L.length?'':' err');
+  $('nfMsg').textContent=L.length?`${nf.format(L.length)} nota(s) de ${cls.length>1?cls.length+' clientes':cls[0]}${!exato&&!porCnpj&&cls.length>1?' (busca parcial por “'+cq+'”)':''}${porCnpj?' (pelo CNPJ; notas com canhoto não têm CNPJ na lista e não entram)':''}${okErr}${OKL&&!OKL.length&&!porCnpj?' · notas com canhoto aparecem depois do próximo envio de arquivos':''}`:'Nenhuma nota encontrada para '+cq+'.';
+  CLL=L.slice(0,1000);const pode=U.editor&&CLL.some(x=>x.st==='pend');
+  $('cliRes').innerHTML=!L.length?'':`<div class="rsum"><span>Sem canhoto <b style="color:var(--bad)">${nf.format(nP)}</b></span><span>Baixadas manualmente <b style="color:#175CD3">${nf.format(nB)}</b></span>${porCnpj?'':`<span>Com canhoto <b style="color:var(--ok)">${nf.format(nO)}</b></span>`}${L.length>1000?'<span class="sub">mostrando as 1.000 primeiras</span>':''}</div>
+   <div class="wrapT tall"><table class="nfs"><thead><tr>${pode?'<th><input type="checkbox" class="ck" id="clAll" aria-label="Marcar todas"></th>':''}<th>NF/Série</th><th>Cliente</th><th>Emissão</th><th>Prazo até</th><th>Transportadora</th><th>Rota</th><th>Viagem</th><th>Motorista</th><th>Situação</th></tr></thead><tbody>${CLL.map((x,i)=>`<tr class="${x.st==='bx'?'bx':''}">${pode?`<td>${x.st==='pend'?`<input type="checkbox" class="ck" data-c="${i}" aria-label="Marcar NF ${esc(x.nf)}">`:''}</td>`:''}<td><b>${esc(x.nf)}</b>/${esc(x.serie)}</td><td>${esc(x.dest)}</td><td>${br(x.d)}</td><td>${x.lim?br(iso(x.lim)):'—'}</td><td>${esc(x.t)}</td><td>${x.rota?`<button class="lnk" type="button" data-rota="${esc(x.rota)}">${esc(x.rota)}</button>`:'—'}</td><td>${esc(x.vg||'—')}</td><td>${esc(x.mot||'—')}</td><td>${tagSt(x)}${x.bx?`<div class="sub">${esc(x.bx.por)} · ${esc(fmtEm(x.bx.em))} · ${esc(x.bx.local)}</div>`:''}</td></tr>`).join('')}</tbody></table></div>`+
+   (pode?'<div class="bxbar"><span id="clSel">0 nota(s) marcada(s)</span><button class="btn" type="button" id="clBaixa" disabled>✍ Dar baixa nas marcadas</button></div>':'')}
+function clMarcadas(){return [...document.querySelectorAll('#cliRes .ck[data-c]:checked')].map(c=>CLL[+c.dataset.c])}
+function clAtual(){const n=clMarcadas().length;if($('clSel'))$('clSel').textContent=n+' nota(s) marcada(s)';if($('clBaixa'))$('clBaixa').disabled=!n}
 let RTL=[];
 async function renderRota(){
   const r=st.rt.trim().toUpperCase();if(!r){$('rtRes').innerHTML='';return}
@@ -606,9 +629,12 @@ $('vgQ').addEventListener('input',e=>{st.vq=e.target.value;st.vlim=150;V&&render
 $('vgMore').addEventListener('click',e=>{if(e.target.id==='vgMais'){st.vlim+=500;renderVg()}});
 $('cpResumo').addEventListener('click',()=>V&&rk(resumo(),'✓ Resumo de todas as transportadoras copiado.'));
 // Consulta de NF
-$('nfForm').addEventListener('submit',e=>{e.preventDefault();st.nfq=$('nfQ').value;if(B)renderNf()});
+$('nfForm').addEventListener('submit',e=>{e.preventDefault();st.nfq=$('nfQ').value;st.cli=$('cliQ').value;if(B)renderNf()});
+$('cliQ').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('nfForm').requestSubmit()}});
+$('cliRes').addEventListener('change',e=>{if(e.target.id==='clAll')document.querySelectorAll('#cliRes .ck[data-c]').forEach(c=>c.checked=e.target.checked);clAtual()});
+$('cliRes').addEventListener('click',e=>{if(e.target.id==='clBaixa')abrirBaixa(clMarcadas())});
 $('nfQ').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('nfForm').requestSubmit()}});
-$('nfLimpa').addEventListener('click',()=>{st.nfq='';$('nfQ').value='';$('nfRes').innerHTML='';$('nfMsg').textContent=''});
+$('nfLimpa').addEventListener('click',()=>{st.nfq=st.cli='';$('nfQ').value=$('cliQ').value='';$('nfRes').innerHTML=$('cliRes').innerHTML='';$('nfMsg').textContent=''});
 // Consulta de rota
 $('rtForm').addEventListener('submit',e=>{e.preventDefault();st.rt=$('rtQ').value;$('rtMsg').textContent='';if(B)renderRota()});
 $('rtMostra').addEventListener('click',e=>{const c=e.target.closest('[data-m]');if(!c)return;st.rtm=c.dataset.m;if(B&&st.rt)renderRota()});
