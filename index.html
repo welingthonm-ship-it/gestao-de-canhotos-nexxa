@@ -90,7 +90,9 @@ button,select,input{font:inherit;color:var(--fg)}
 .per{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:flex-end;background:#fff;border:1px solid var(--ln);border-radius:var(--r);padding:12px 16px}
 .per label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mu)}
 .per input,.per select{min-height:40px;padding:0 10px;border:1px solid var(--ln);border-radius:var(--r);background:#fff;font-size:15px}
-.per input[type=number]{width:110px}.per select{max-width:min(340px,80vw)}
+.per input[type=number]{width:110px}
+.stk{display:flex;flex-direction:column;gap:8px}.clf{display:flex;gap:8px;align-items:center}.clf input{width:min(340px,70vw)}
+#cliLogo{height:40px;max-width:110px;object-fit:contain;border:1px solid var(--ln);border-radius:6px;background:#fff;padding:2px}.per select{max-width:min(340px,80vw)}
 .per label.fe input{border-color:#F3CFCA;background:#FFF8F6}
 .quick{display:flex;flex-wrap:wrap;gap:6px}
 #status{font-size:13px;color:var(--mu);margin:-12px 0 0}
@@ -99,7 +101,8 @@ button,select,input{font:inherit;color:var(--fg)}
   <p class="lead" id="lead">Carregando a base de notas…</p>
   <div class="hero" id="hero"></div>
   <div class="per">
-    <label>Transportadora<select id="tra"></select></label>
+    <div class="stk"><label>Transportadora<select id="tra"></select></label>
+      <label>Cliente<span class="clf"><input id="cliF" list="cliFList" placeholder="Todos os clientes" autocomplete="off"><img id="cliLogo" alt="" hidden><button class="chip" type="button" id="cliFx" hidden>✕</button></span><datalist id="cliFList"></datalist></label></div>
     <label>Emissão de<input type="date" id="de"></label>
     <label>até<input type="date" id="ate"></label>
     <div class="quick" role="group" aria-label="Períodos rápidos"><button class="chip" type="button" data-q="30">Últimos 30 dias</button><button class="chip" type="button" data-q="mes">Mês atual</button><button class="chip" type="button" data-q="all">Todo o período</button></div>
@@ -345,7 +348,7 @@ const AT=[['No prazo','#2E8B4A'],['1–2 dias','#FDB022'],['3–4 dias','#F79009
 const faixa=a=>a<=0?0:Math.min(AT.length-1,Math.ceil(a/2));
 const TRUCK='<svg viewBox="0 0 64 44" aria-hidden="true"><rect x="3" y="6" width="36" height="24" rx="3" fill="currentColor"/><path d="M41 13h11.5l8.5 9.5V30H41z" fill="currentColor"/><path d="M45 16h6.5l5 6H45z" fill="#0B3B22"/><circle cx="15" cy="33" r="5.5" fill="currentColor" stroke="#0B3B22" stroke-width="2.5"/><circle cx="50" cy="33" r="5.5" fill="currentColor" stroke="#0B3B22" stroke-width="2.5"/>';
 const ICO={doc:TRUCK+'<rect x="13" y="11" width="15" height="14" rx="1.5" fill="#0B3B22"/><path d="M16 15h9M16 19h9M16 22h6" stroke="currentColor" stroke-width="1.6"/></svg>',ok:TRUCK+'<circle cx="21" cy="18" r="8" fill="#0B3B22"/><path d="M17 18l3 3 5.5-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',pend:TRUCK+'<circle cx="21" cy="18" r="8" fill="#0B3B22"/><path d="M21 13.5V18l3 2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',venc:TRUCK+'<circle cx="21" cy="18" r="8" fill="#0B3B22"/><path d="M21 13v6" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="21" cy="22.5" r="1.4" fill="currentColor"/></svg>'};
-let B=null,V=null,OKL=null,BX=new Map(),BXD=[],CLL=[];const st={rt:'',rtm:'pend',nfq:'',cli:'',sel:null,chip:'venc',q:'',lim:200,sort:'pend',dir:-1,vg:'viagem',vq:'',vlim:150};
+let B=null,V=null,OKL=null,BX=new Map(),BXD=[],CLL=[],LOGOS=null;const st={cliF:'',rt:'',rtm:'pend',nfq:'',cli:'',sel:null,chip:'venc',q:'',lim:200,sort:'pend',dir:-1,vg:'viagem',vq:'',vlim:150};
 try{const p=localStorage.getItem('canhoto-prazo-du');if(p!==null&&+p>=0)$('prazo').value=p;const f=localStorage.getItem('canhoto-fech');if(f)$('fech').value=f}catch(e){}
 const mot=p=>p[10]?p[10]+(p[11]?' ('+p[11]+')':''):'';
 const vgm=p=>String(p[9]||'').trim();
@@ -357,7 +360,7 @@ function load(base,origem){
   for(const id of ['de','ate']){$(id).min=B.D[0];$(id).max=B.D[B.D.length-1]}
   $('de').value=B.D[0];$('ate').value=B.D[B.D.length-1];
   $('emi').innerHTML='<option value="-1">Todos os emissores</option>'+B.E.map((e,i)=>`<option value="${i}">${esc(e)}</option>`).join('');
-  const tv=$('tra').value;
+  setTimeout(cliOpcoes,0);const tv=$('tra').value;
   $('tra').innerHTML='<option value="-1">Todas as transportadoras</option>'+B.T.map((t,i)=>`<option value="${i}">${esc(t)}</option>`).join('');
   if(tv&&+tv<B.T.length)$('tra').value=tv;
   $('baseTxt').textContent='emissões até '+br(B.D[B.D.length-1]);
@@ -372,19 +375,21 @@ function calc(){
   const de=$('de').value||B.D[0],ate=$('ate').value||B.D[B.D.length-1],emi=+$('emi').value,tra=+$('tra').value,pz=Math.max(0,Math.round(+$('prazo').value||0));
   const inD=i=>B.D[i]>=de&&B.D[i]<=ate,hoje=bdc(todayN);
   const T=B.T.map((t,i)=>({i,t,n:0,ok:0,pend:0,venc:0,max:0,at:AT.map(()=>0),rows:[]}));
-  for(const a of B.A)if(inD(a[1])&&(emi<0||a[2]===emi)&&(tra<0||a[0]===tra)){T[a[0]].n+=a[3];T[a[0]].ok+=a[4]}
-  for(const p of B.P)if(inD(p[3])&&(emi<0||p[2]===emi)&&(tra<0||p[4]===tra)){const o=T[p[4]],n=B.dn[p[3]],atr=hoje-bdc(n)-pz;
+  const cli=st.cliF,cOf=v=>String(v||'').trim().toUpperCase();
+  if(!cli){for(const a of B.A)if(inD(a[1])&&(emi<0||a[2]===emi)&&(tra<0||a[0]===tra)){T[a[0]].n+=a[3];T[a[0]].ok+=a[4]}}
+  else if(OKL)for(const o of OKL)if(cOf(o[7])===cli&&inD(o[3])&&(emi<0||o[2]===emi)&&(tra<0||o[4]===tra)){T[o[4]].n++;T[o[4]].ok++}
+  for(const p of B.P)if(inD(p[3])&&(emi<0||p[2]===emi)&&(tra<0||p[4]===tra)&&(!cli||cOf(p[5])===cli)){const o=T[p[4]],n=B.dn[p[3]],atr=hoje-bdc(n)-pz;if(cli)o.n++;
     if(BX.has(kp(p))){o.ok++;o.bx=(o.bx||0)+1;continue}
     o.pend++;if(atr>0)o.venc++;if(atr>o.max)o.max=atr;o.at[faixa(atr)]++;o.rows.push({p,atr,lim:addBD(n,pz)})}
   for(const o of T)o.pct=o.n?o.pend/o.n:0;
   const tot=T.reduce((s,o)=>({n:s.n+o.n,ok:s.ok+o.ok,pend:s.pend+o.pend,venc:s.venc+o.venc,bx:s.bx+(o.bx||0)}),{n:0,ok:0,pend:0,venc:0,bx:0});
-  V={T:T.filter(o=>o.n),tot,pz,de,ate,tra};
+  V={T:T.filter(o=>o.n),tot,pz,de,ate,tra,cli};
   if(tra>=0)st.sel=tra;
   render()}
 
 function render(){
   const {tot,pz}=V,pct=tot.n?tot.pend/tot.n*100:0,pok=tot.n?tot.ok/tot.n*100:0,tn=V.tra>=0?B.T[V.tra]:'';
-  $('lead').innerHTML=`${tn?'<b>'+esc(tn)+'</b> · ':''}Emissões de <b>${br(V.de)}</b> a <b>${br(V.ate)}</b>: <b class="r">${nf.format(tot.pend)}</b> de <b>${nf.format(tot.n)}</b> notas seguem sem canhoto (<b>${pf.format(pct)}%</b>), e <b class="r">${nf.format(tot.venc)}</b> já passaram do prazo de ${pz} dias úteis.`;
+  $('lead').innerHTML=`${tn?'<b>'+esc(tn)+'</b> · ':''}${V.cli?'Cliente <b>'+esc(cliTxt(V.cli))+'</b> · ':''}${V.cli&&OKL&&!OKL.length?'<span class="sub">(as notas com canhoto deste cliente entram depois do próximo envio de arquivos) </span>':''}Emissões de <b>${br(V.de)}</b> a <b>${br(V.ate)}</b>: <b class="r">${nf.format(tot.pend)}</b> de <b>${nf.format(tot.n)}</b> notas seguem sem canhoto (<b>${pf.format(pct)}%</b>), e <b class="r">${nf.format(tot.venc)}</b> já passaram do prazo de ${pz} dias úteis.`;
   const H=[['doc','','Notas emitidas',tot.n,tn?'na transportadora escolhida':`${nf.format(V.T.length)} transportadoras`],['ok','ok','Com canhoto',tot.ok,pf.format(pok)+'% do total'+(tot.bx?' · '+nf.format(tot.bx)+' por baixa manual':'')],['pend','warn','Sem canhoto',tot.pend,pf.format(pct)+'% do total'],['venc','bad','Em atraso',tot.venc,`passaram de ${pz} dias úteis`]];
   $('hero').innerHTML=H.map(h=>`<div class="hc ${h[1]}">${ICO[h[0]]}<div><h3>${h[2]}</h3><div class="hbig">${nf.format(h[3])}</div><div class="hsub">${esc(h[4])}</div></div></div>`).join('');
   const s=st.sort,dir=st.dir,L=[...V.T].sort((a,b)=>(s==='t'?a.t.localeCompare(b.t):a[s]-b[s])*dir);
@@ -532,7 +537,7 @@ function rtMarcadas(){return [...document.querySelectorAll('#rtRes .ck[data-i]:c
 function rtAtual(){const n=rtMarcadas().length;if($('rtSel'))$('rtSel').textContent=n+' nota(s) marcada(s)';if($('rtBaixa'))$('rtBaixa').disabled=!n}
 function renderWk(){
   const W=new Map(),emi=+$('emi').value,tra=V.tra;
-  for(const a of B.A)if(B.D[a[1]]>=V.de&&B.D[a[1]]<=V.ate&&(emi<0||a[2]===emi)&&(tra<0||a[0]===tra)){const t=B.dn[a[1]],w=t-(new Date(t*864e5).getUTCDay()+6)%7,o=W.get(w)||{n:0,p:0};o.n+=a[3];o.p+=a[3]-a[4];W.set(w,o)}
+  if(!V.cli)for(const a of B.A)if(B.D[a[1]]>=V.de&&B.D[a[1]]<=V.ate&&(emi<0||a[2]===emi)&&(tra<0||a[0]===tra)){const t=B.dn[a[1]],w=t-(new Date(t*864e5).getUTCDay()+6)%7,o=W.get(w)||{n:0,p:0};o.n+=a[3];o.p+=a[3]-a[4];W.set(w,o)}
   const L=[...W.entries()].sort((a,b)=>a[0]-b[0]),mx=Math.max(1,...L.map(x=>x[1].n));
   $('wk').innerHTML=L.map(([w,o])=>`<span>${br(iso(w)).slice(0,5)}</span><div class="b" style="width:${(o.n/mx*100).toFixed(1)}%" title="${nf.format(o.n)} emitidas"><i style="width:${(o.p/o.n*100).toFixed(1)}%"></i></div><span class="num">${nf.format(o.p)} · ${Math.round(o.p/o.n*100)}%</span>`).join('')}
 
@@ -548,8 +553,8 @@ function copyBox(t,box,ta,ok,msg){const f=()=>{$(box).style.display='block';$(ta
 // ---------- PDF para a transportadora ----------
 function loadJs(urls){return urls.reduce((pr,u)=>pr.catch(()=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=no;document.head.appendChild(s)})),Promise.reject())}
 async function loadPDF(){
-  if(!(window.jspdf&&window.jspdf.jsPDF))await loadJs(['https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js','https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js','https://unpkg.com/jspdf@2.5.1/dist/jspdf.umd.min.js']);
-  if(!window.jspdf.jsPDF.API.autoTable)await loadJs(['https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js','https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js','https://unpkg.com/jspdf-autotable@3.5.28/dist/jspdf.plugin.autotable.min.js']);
+  if(!(window.jspdf&&window.jspdf.jsPDF))await loadJs(['/lib/jspdf.umd.min.js?v=251','https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js','https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js','https://unpkg.com/jspdf@2.5.1/dist/jspdf.umd.min.js']);
+  if(!window.jspdf.jsPDF.API.autoTable)await loadJs(['/lib/jspdf.plugin.autotable.min.js?v=382','https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js','https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js','https://unpkg.com/jspdf-autotable@3.5.28/dist/jspdf.plugin.autotable.min.js']);
   if(!window.jspdf.jsPDF.API.autoTable)throw new Error('não consegui carregar o gerador de PDF')}
 let LOGO=null;
 async function logo(){if(LOGO)return LOGO;try{const b=await (await fetch('/logo-nexxa.png')).blob();LOGO=await new Promise((ok,no)=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.onerror=no;fr.readAsDataURL(b)})}catch(e){LOGO=''}return LOGO}
@@ -572,23 +577,25 @@ async function gerarPDF(ti){
     doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(...MU);doc.text('Gerado em '+gerado+' · Nexxa · Gestão de Canhotos',W-14,18,{align:'right'});
     doc.setDrawColor(225,233,227);doc.line(14,22,W-14,22);
     doc.setTextColor(22,36,27);doc.setFont('helvetica','bold');doc.setFontSize(13);doc.text(pt(o.t),14,30);
-    doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(...MU);
-    doc.text(pt(`Notas emitidas de ${br(V.de)} a ${br(V.ate)} · prazo do canhoto: ${V.pz} dias úteis após a emissão · posição até ${br(iso(todayN))}`),14,35.5);
+    if(V.cli){await carregaLogos();const li=logoCli(V.cli);doc.setFontSize(10.5);doc.setTextColor(...G1);doc.text(pt('Cliente: '+cliTxt(V.cli)),14,35.5);
+      if(li){try{const pr=doc.getImageProperties(li),h=13,w=Math.min(42,h*pr.width/pr.height);doc.addImage(li,'PNG',W-14-w,24,w,h)}catch(e){}}}
+    const dy=V.cli?5:0;doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(...MU);
+    doc.text(pt(`Notas emitidas de ${br(V.de)} a ${br(V.ate)} · prazo do canhoto: ${V.pz} dias úteis após a emissão · posição até ${br(iso(todayN))}`),14,35.5+dy);
     // Aviso de retenção
     const av=`Os canhotos das notas fiscais listadas neste relatório ainda não foram recebidos pela Nexxa. Caso permaneçam em aberto na data de fechamento, ${br(fe)}, o pagamento do frete referente a essas notas ficará retido até a entrega dos canhotos. Envie os canhotos assinados o quanto antes; se algum já foi enviado, informe a data do envio.`;
     const avL=doc.splitTextToSize(av,W-28-10),avH=11+avL.length*4.4;
-    doc.setFillColor(254,243,242);doc.setDrawColor(...RED);doc.setLineWidth(.6);doc.roundedRect(14,40,W-28,avH,2,2,'FD');doc.setFillColor(...RED);doc.rect(14,40,2.2,avH,'F');
-    doc.setTextColor(...RED);doc.setFont('helvetica','bold');doc.setFontSize(10.5);doc.text(pt('AVISO DE RETENÇÃO DE PAGAMENTO · FECHAMENTO EM '+br(fe)),20,46.5);
-    doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(122,39,26);doc.text(avL.map(pt),20,52);
-    let y=40+avH+6;
+    doc.setFillColor(254,243,242);doc.setDrawColor(...RED);doc.setLineWidth(.6);doc.roundedRect(14,40+dy,W-28,avH,2,2,'FD');doc.setFillColor(...RED);doc.rect(14,40+dy,2.2,avH,'F');
+    doc.setTextColor(...RED);doc.setFont('helvetica','bold');doc.setFontSize(10.5);doc.text(pt('AVISO DE RETENÇÃO DE PAGAMENTO · FECHAMENTO EM '+br(fe)),20,46.5+dy);
+    doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(122,39,26);doc.text(avL.map(pt),20,52+dy);
+    let y=40+dy+avH+6;
     // Quadro resumo por faixa
     const fx=AT.map((g,j)=>[pt(j?g[0]+' de atraso':'Ainda no prazo'),o.at[j]]).filter(r=>r[1]);
     doc.setTextColor(22,36,27);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text('Resumo',14,y);
-    doc.autoTable({startY:y+2,margin:{left:14},tableWidth:95,head:[['Situação (dias úteis)','Notas']],body:fx.map(r=>[r[0],nf.format(r[1])]),foot:[['Total sem canhoto',nf.format(o.pend)]],
+    const y0=y;doc.autoTable({startY:y+2,margin:{left:14},tableWidth:95,head:[['Situação (dias úteis)','Notas']],body:fx.map(r=>[r[0],nf.format(r[1])]),foot:[['Total sem canhoto',nf.format(o.pend)]],
       theme:'grid',styles:{fontSize:9,cellPadding:1.6,lineColor:[225,233,227]},headStyles:{fillColor:G,textColor:255},footStyles:{fillColor:[255,248,219],textColor:[22,36,27],fontStyle:'bold'},columnStyles:{1:{halign:'right'}}});
-    const kp=[['Notas emitidas',nf.format(o.n)],['Sem canhoto',nf.format(o.pend)+' ('+pf.format(o.pct*100)+'%)'],['Em atraso',nf.format(o.venc)],['Maior atraso',o.max>0?o.max+' dias úteis':'-']];
+    const yR=doc.lastAutoTable.finalY;const kp=[['Notas emitidas',nf.format(o.n)],['Sem canhoto',nf.format(o.pend)+' ('+pf.format(o.pct*100)+'%)'],['Em atraso',nf.format(o.venc)],['Maior atraso',o.max>0?o.max+' dias úteis':'-']];
     doc.autoTable({startY:y+2,margin:{left:120},tableWidth:90,body:kp,theme:'plain',styles:{fontSize:10,cellPadding:1.8},columnStyles:{0:{textColor:MU},1:{fontStyle:'bold',halign:'right'}}});
-    y=Math.max(doc.lastAutoTable.finalY,y)+8;
+    y=Math.max(doc.lastAutoTable.finalY,yR,y0)+9;
     // Por viagem
     const M=new Map();for(const r of o.rows){const k=[br(B.D[r.p[3]]),r.p[7]||'-',vgm(r.p)||'-',mot(r.p)||'-'].join('\u0001');const x=M.get(k)||{k:k.split('\u0001'),n:0,max:-1e9};x.n++;if(r.atr>x.max)x.max=r.atr;M.set(k,x)}
     const VG=[...M.values()].sort((a,b)=>b.max-a.max||b.n-a.n);
@@ -607,13 +614,19 @@ async function gerarPDF(ti){
     const np=doc.internal.getNumberOfPages();
     for(let i=1;i<=np;i++){doc.setPage(i);doc.setFontSize(8);doc.setTextColor(...MU);doc.setFont('helvetica','normal');
       doc.text(pt(`${o.t} · fechamento ${br(fe)} · ${nf.format(o.pend)} notas sem canhoto`),14,Hh-7);doc.text(`Página ${i} de ${np}`,W-14,Hh-7,{align:'right'})}
-    const nome='canhotos-pendentes-'+o.t.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'').toLowerCase().slice(0,50)+'-'+iso(todayN)+'.pdf';
+    const nome='canhotos-pendentes-'+(V.cli?V.cli.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'-':'')+o.t.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'').toLowerCase().slice(0,50)+'-'+iso(todayN)+'.pdf';
     doc.save(nome);pdfNote('✓ PDF baixado: '+nome,'ok')}
   catch(e){pdfNote('Não consegui gerar o PDF: '+e.message,'err')}}
 
 // ---------- Eventos ----------
 ['de','ate','emi'].forEach(id=>$(id).addEventListener('change',()=>B&&calc()));
-$('tra').addEventListener('change',()=>{if(B)calc()});
+$('tra').addEventListener('change',()=>{if(B){cliOpcoes();calc()}});
+$('cliF').addEventListener('change',()=>{if(B)aplicaCli($('cliF').value)});
+$('cliF').addEventListener('input',()=>{if(B&&!$('cliF').value.trim()&&st.cliF)aplicaCli('')});
+$('cliFx').addEventListener('click',()=>{if(B)aplicaCli('')});
+// Botão "PDF para a transportadora" do Resumo
+$('pdfTra').addEventListener('click',()=>{if(!V)return;const com=V.T.filter(o=>o.pend);const t=V.tra>=0?V.tra:(com.length===1?com[0].i:-1);
+  if(t<0){pdfNote('Escolha a transportadora no filtro acima (ou use o botão PDF na linha dela no quadro) para gerar o PDF'+(V.cli?' deste cliente':'')+'.','err');$('tra').focus();return}gerarPDF(t)});
 $('prazo').addEventListener('input',()=>{try{localStorage.setItem('canhoto-prazo-du',$('prazo').value)}catch(e){}B&&calc()});
 $('fech').addEventListener('change',()=>{try{localStorage.setItem('canhoto-fech',$('fech').value)}catch(e){}pdfNote('')});
 document.querySelector('.quick').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b||!B)return;const last=B.D[B.D.length-1],q=b.dataset.q;
@@ -672,8 +685,23 @@ async function torreMap(){
   const url=data&&data.data&&data.data.source&&data.data.source.url;if(!url)throw new Error('relatório de rotas da Torre não encontrado');
   const {data:blob,error}=await SBC.storage.from('arquivos').download(String(url).replace(/^\/?_blob\//,''));if(error)throw error;
   const rows=parseCSV(await blob.text()),M=new Map();let d0='9',d1='0';
+  const C=new Map(),PXc=new Map();
+  for(const r of rows){const cc=String(r.codigo||'').trim().toUpperCase(),gg=String(r.grupo||'').trim();if(cc&&!C.has(cc)){C.set(cc,{nome:String(r.cliente||'').trim(),grupo:gg});const px=cc.split('-')[0];if(gg&&px){const m0=PXc.get(px)||new Map();m0.set(gg,(m0.get(gg)||0)+1);PXc.set(px,m0)}}}
+  const PX=new Map([...PXc].map(([k,m0])=>[k,[...m0].sort((a,b)=>b[1]-a[1])[0][0]]));
   for(const r of rows){const d=isoDate(r.data),ro=String(r.rota||'').trim().toUpperCase(),m=String(r.motorista||'').trim();if(!d||!ro)continue;if(d<d0)d0=d;if(d>d1)d1=d;if(!m)continue;const k=ro+'|'+d;if(!M.has(k))M.set(k,[m,String(r.placa||'').trim(),d])}
-  TORRE={M,d0,d1};return TORRE}
+  TORRE={M,d0,d1,C,PX};return TORRE}
+// Logos dos clientes cadastrados na Torre (por rede)
+const chave=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+async function carregaLogos(){if(LOGOS)return LOGOS;LOGOS=new Map();try{const {data}=await SBC.from('docs').select('path,data').like('path','logos/%');(data||[]).forEach(d=>{if(d.data&&d.data.img)LOGOS.set(d.path.slice(6),d.data)})}catch(e){}return LOGOS}
+const cliInfo=c=>{c=String(c||'').trim().toUpperCase();const t=TORRE,i=t&&t.C.get(c);return {code:c,nome:i&&i.nome||'',grupo:(i&&i.grupo)||(t&&t.PX.get(c.split('-')[0]))||''}};
+function logoCli(c){if(!LOGOS)return null;const g=cliInfo(c).grupo,k=chave(g);if(!k)return null;const l=LOGOS.get(k)||LOGOS.get('GRUPO'+k)||LOGOS.get(k.replace(/^GRUPO/,''));return l&&l.img?l.img:null}
+const cliTxt=c=>{const i=cliInfo(c);return i.code+(i.nome&&i.nome.toUpperCase()!==i.code?' · '+i.nome:'')+(i.grupo?' ('+i.grupo+')':'')};
+function cliOpcoes(){if(!B)return;const tra=+$('tra').value,S=new Set();for(const p of B.P)if(tra<0||p[4]===tra){const c=String(p[5]||'').trim().toUpperCase();if(c)S.add(c)}
+  if(OKL)for(const o of OKL)if(tra<0||o[4]===tra){const c=String(o[7]||'').trim().toUpperCase();if(c)S.add(c)}
+  $('cliFList').innerHTML=[...S].sort().map(c=>`<option value="${esc(cliTxt(c))}">`).join('')}
+function cliMostra(){const c=st.cliF,img=c&&logoCli(c);$('cliLogo').hidden=!img;if(img){$('cliLogo').src=img;$('cliLogo').alt='Logo '+cliInfo(c).grupo}$('cliFx').hidden=!c}
+async function aplicaCli(v){const c=String(v||'').split(' · ')[0].split(' (')[0].trim().toUpperCase();st.cliF=c;$('cliF').value=c?cliTxt(c):'';
+  if(c){try{await carregaOK()}catch(e){}await carregaLogos()}cliMostra();calc()}
 function aplicaTorre(P,D,t){let hit=0;
   for(const p of P){if(p[10]&&String(p[9]||'').trim())continue;const ro=String(p[7]||'').trim().toUpperCase(),n=dn(D[p[3]]);
     for(const off of [0,1,2,3]){const m=t.M.get(ro+'|'+iso(n+off));if(m){if(!p[10]){p[10]=m[0];p[11]=m[1];p[12]='torre'}if(!String(p[9]||'').trim())p[9]=br(m[2]).slice(0,5)+(m[1]?' · '+m[1]:'');hit++;break}}}
@@ -711,7 +739,7 @@ async function carregar(){
   try{await carregaBaixas()}catch(x){BX=new Map();BXD=[]}
   d.base.salvoEm=d.em;load(d.base,orig);
   const st0=$('status').textContent;$('vgCov').textContent='Buscando motoristas e viagens nas rotas da Torre…';
-  try{const t=await torreMap(),hit=aplicaTorre(B.P,B.D,t);B.torre={hit,txt:torreTxt(t)};calc();$('status').textContent=st0+' Motoristas e viagens das '+torreTxt(t)+'.'}
+  carregaLogos();try{const t=await torreMap(),hit=aplicaTorre(B.P,B.D,t);B.torre={hit,txt:torreTxt(t)};cliOpcoes();calc();$('status').textContent=st0+' Motoristas e viagens das '+torreTxt(t)+'.'}
   catch(x){B.torre={hit:0,err:x.message||String(x)};calc()}}
 async function entrar(){
   const {data:{session}}=await SBC.auth.getSession();
