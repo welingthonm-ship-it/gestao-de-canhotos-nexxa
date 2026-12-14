@@ -18,6 +18,12 @@ Portal que confronta o relatório de NFs emitidas com o export do EasyDoc e most
 - **Consulta de rota e baixa:** notas da rota com viagem e motorista; ao receber o canhoto físico, marca-se as notas, informa-se onde foi arquivado e dá-se a baixa. Cada baixa fica em `docs` → `canhotos/baixas/<data-hora>` com data e hora do canhoto físico, local de arquivo, observação, quem fez e quando. Estornos ficam registrados no mesmo documento.
 - A lista das notas com canhoto (para a consulta) fica em `canhotos/ok`, gravada a cada envio de arquivos.
 
+## Cruzar planilha com os canhotos
+
+Na Consulta de NF, “Enviar planilha” aceita .xlsx ou .csv com o número da NF (ex.: “Numero Parcela” do relatório de títulos vencidos) e, se houver, a loja/cliente. A planilha é lida só no navegador (arquivos grandes, cheios de linhas vazias, são lidos em partes) e cada linha recebe a situação do canhoto. O relatório em Excel traz a aba Resumo (por situação e rede, com valores) e a aba Cruzamento (colunas originais + colunas do canhoto).
+
+Bibliotecas servidas pelo site em `lib/`: jsPDF 2.5.1, jspdf-autotable 3.8.2 e SheetJS 0.18.5 (licenças na mesma pasta).
+
 ## Acesso
 
 Login com o mesmo usuário e senha da Torre de Controle (Supabase do projeto `torre-de-controle-nexxa`). Só entra quem está na tabela `canhotos_acesso`; quem tem `editor = true` pode enviar novos arquivos. Estrutura em `supabase/canhotos.sql`.
