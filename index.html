@@ -738,7 +738,7 @@ async function lerXlsxGrande(file,onProg){
 
 // ---------- Cruzamento de planilha com os canhotos ----------
 function cxAtualiza(){if(!CX)return;CX.R.forEach(z=>{if(z.pp){const l=linhaP(z.pp);z.st=l.bx?'bx':'pend';z.bx=l.bx;z.atr=l.atr;z.lim=l.lim}});renderCx()}
-let CX=null;const brl=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
+let CX=null,CTE=null;const brl=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
 const CXST={ok:['Com canhoto','#2E8B4A'],bx:['Baixa manual','#175CD3'],pend:['Sem canhoto','#B42318'],nao:['Não encontrada na base','#98A2B3']};
 const pega=(H,nomes)=>{for(const n of nomes){const i=H.indexOf(n);if(i>=0)return i}return -1};
 const num=v=>typeof v==='number'?v:(()=>{const t=String(v??'').trim();if(!t)return NaN;return +(/,\d{1,2}$/.test(t)?t.replace(/\./g,'').replace(',','.'):t.replace(/,/g,''))})();
@@ -796,7 +796,19 @@ async function cxExcel(){if(!CX)return;$('cxMsg').className='msgln';$('cxMsg').t
       ...Object.keys(CXST).map(k=>[CXST[k][0],S[k].n,Math.round(S[k].v*100)/100]),['Total',CX.R.length,Math.round(CX.R.reduce((a,z)=>a+z.val,0)*100)/100],[],
       ['Rede',...Object.keys(CXST).flatMap(k=>[CXST[k][0]+' (linhas)',CXST[k][0]+' (valor)'])],...[...PR].sort((a,b)=>b[1].pendv-a[1].pendv).map(([k,o])=>[k,...Object.keys(CXST).flatMap(s=>[o[s],Math.round(o[s+'v']*100)/100])])];
     const wr=XLSX.utils.aoa_to_sheet(RS);wr['!cols']=[{wch:34},...Array(8).fill({wch:18})];
-    const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,wr,'Resumo');XLSX.utils.book_append_sheet(wb,ws,'Cruzamento');
+    // Uma aba por transportadora com os canhotos pendentes sob responsabilidade dela
+    const pend=CX.R.filter(z=>z.st==='pend'),porT=new Map();pend.forEach(z=>{const k=z.t||'SEM TRANSPORTADORA';if(!porT.has(k))porT.set(k,[]);porT.get(k).push(z)});
+    const TT=[...porT].sort((a,b)=>b[1].length-a[1].length),col=i=>i>=0;
+    RS.push([],['Canhotos pendentes por transportadora (uma aba para cada)'],['Transportadora','Notas sem canhoto','Valor','Maior atraso do canhoto (dias úteis)']);
+    TT.forEach(([t,L])=>RS.push([t,L.length,Math.round(L.reduce((a,z)=>a+z.val,0)*100)/100,Math.max(0,...L.map(z=>z.atr||0))]));
+    const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(RS),'Resumo');wb.Sheets.Resumo['!cols']=[{wch:44},...Array(8).fill({wch:18})];XLSX.utils.book_append_sheet(wb,ws,'Cruzamento');
+    const usados=new Set(['RESUMO','CRUZAMENTO']);
+    for(const [t,L] of TT){let nm=t.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[\[\]:*?\/\\]/g,' ').replace(/\b(LTDA|EIRELI|ME|SA|S\.A\.|TRANSPORTES?|LOGISTICA|E)\b\.?/gi,' ').replace(/\s+/g,' ').trim().slice(0,28)||'Transportadora';
+      let n2=nm,i=2;while(usados.has(n2.toUpperCase()))n2=nm.slice(0,26)+' '+(i++);usados.add(n2.toUpperCase());
+      const H=['NF','Série','Emissão','Prazo do canhoto','Atraso do canhoto (dias úteis)','Rede','Loja',...(col(CX.c.razao)?['Razão social']:[]),...(col(CX.c.ven)?['Vencimento do título']:[]),...(col(CX.c.dias)?['Dias de atraso do título']:[]),...(col(CX.c.val)?['Valor ('+CX.HR[CX.c.val]+')']:[]),'Rota','Viagem','Motorista','CT-e gerado?','Frete pago?'];
+      const A2=[[t+' · canhotos pendentes ('+L.length+')'],[],H].concat([...L].sort((a,b)=>(b.atr||0)-(a.atr||0)).map(z=>[z.nf,z.pp?z.pp[1]:'',z.ed?br(z.ed):'',z.lim?br(iso(z.lim)):'',Math.max(0,z.atr||0),z.rede,z.loja,...(col(CX.c.razao)?[z.r[CX.c.razao]??'']:[]),...(col(CX.c.ven)?[fmtC(z.r[CX.c.ven])]:[]),...(col(CX.c.dias)?[z.r[CX.c.dias]??'']:[]),...(col(CX.c.val)?[Math.round(z.val*100)/100]:[]),z.rota||'',z.vg||'',z.mot||'',CTE?(CTE.get(z.nf)||{}).cte||'Não encontrado':'Sem informação',CTE?(CTE.get(z.nf)||{}).pago||'Não encontrado':'Sem informação']));
+      if(col(CX.c.val))A2.push([],['Total','','','','','','',...(col(CX.c.razao)?['']:[]),...(col(CX.c.ven)?['']:[]),...(col(CX.c.dias)?['']:[]),Math.round(L.reduce((a,z)=>a+z.val,0)*100)/100]);
+      const w=XLSX.utils.aoa_to_sheet(A2);w['!cols']=H.map(h=>({wch:Math.min(36,Math.max(10,h.length+2))}));w['!autofilter']={ref:XLSX.utils.encode_range({s:{r:2,c:0},e:{r:2+L.length,c:H.length-1}})};XLSX.utils.book_append_sheet(wb,w,n2)}
     const nome='cruzamento-canhotos-'+CX.nome.replace(/\.[^.]+$/,'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9]+/g,'-').slice(0,40)+'-'+iso(todayN)+'.xlsx';
     XLSX.writeFile(wb,nome);renderCx();$('cxMsg').textContent='✓ Relatório baixado: '+nome}
   catch(e){$('cxMsg').className='msgln err';$('cxMsg').textContent='Não consegui gerar o relatório: '+e.message}}
