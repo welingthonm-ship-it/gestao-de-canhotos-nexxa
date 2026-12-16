@@ -235,8 +235,9 @@ tr.bx td{background:#F5F8FF}
   <div class="box" id="cruz" style="margin-top:16px">
     <h3 style="margin:0 0 4px;color:var(--g1);font-size:18px">Cruzar planilha com os canhotos</h3>
     <p class="sub" style="margin:0 0 10px">Envie uma planilha com números de nota (por exemplo, o relatório de títulos vencidos do financeiro). O portal encontra cada nota pela coluna de número da NF (ou “Numero Parcela”) e pela loja/cliente, mostra a situação do canhoto e gera um relatório em Excel. A planilha é lida só no seu navegador e não é salva.</p>
-    <div class="acts"><button class="btn" type="button" id="cxBtn">⬆ Enviar planilha (.xlsx ou .csv)</button><input type="file" id="cxUp" accept=".xlsx,.xls,.csv" hidden><button class="btn sec" type="button" id="cxXls" hidden>⬇ Baixar relatório do cruzamento (Excel)</button><button class="btn sec" type="button" id="cxLimpa" hidden>Limpar</button></div>
+    <div class="acts"><button class="btn" type="button" id="cxBtn">⬆ Enviar planilha (.xlsx ou .csv)</button><input type="file" id="cxUp" accept=".xlsx,.xls,.csv" hidden><button class="btn sec" type="button" id="cxXls" hidden>⬇ Baixar relatório do cruzamento (Excel)</button><button class="btn pdf" type="button" id="cxVal" hidden>💾 Usar os valores desta planilha no PDF (valor retido)</button><button class="btn sec" type="button" id="cxLimpa" hidden>Limpar</button></div>
     <p class="msgln" id="cxMsg" role="status" style="margin:8px 0 0"></p>
+    <p class="sub" id="valInfo" style="margin:6px 0 0"></p>
     <div id="cxRes"></div>
   </div>
 </section>
@@ -587,6 +588,7 @@ async function gerarPDF(ti){
     await loadPDF();const img=await logo();
     const {jsPDF}=window.jspdf,doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'}),W=doc.internal.pageSize.getWidth(),Hh=doc.internal.pageSize.getHeight();
     const G=[46,139,74],G1=[11,59,34],RED=[180,35,24],MU=[91,107,97];
+    const vr=o.rows.reduce((a,r)=>a+(valP(r.p)||0),0),nvr=o.rows.filter(r=>valP(r.p)!=null).length;
     const gerado=new Date().toLocaleDateString('pt-BR')+' '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
     doc.setFillColor(...G);doc.rect(0,0,W,3,'F');
     if(img)doc.addImage(img,'PNG',14,9,43,7.9);
@@ -599,7 +601,7 @@ async function gerarPDF(ti){
     const dy=V.cli?5:0;doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(...MU);
     doc.text(pt(`Notas emitidas de ${br(V.de)} a ${br(V.ate)} · prazo do canhoto: ${V.pz} dias úteis após a emissão · posição até ${br(iso(todayN))}`),14,35.5+dy);
     // Aviso de retenção
-    const av=`Os canhotos das notas fiscais listadas neste relatório ainda não foram recebidos pela Nexxa. Caso permaneçam em aberto na data de fechamento, ${br(fe)}, o pagamento do frete referente a essas notas ficará retido até a entrega dos canhotos. Envie os canhotos assinados o quanto antes; se algum já foi enviado, informe a data do envio.`;
+    const av=`Os canhotos das notas fiscais listadas neste relatório ainda não foram recebidos pela Nexxa. Caso permaneçam em aberto na data de fechamento, ${br(fe)}, o pagamento do frete referente a essas notas ficará retido até a entrega dos canhotos. Envie os canhotos assinados o quanto antes; se algum já foi enviado, informe a data do envio.`+(vr>0?` Valor retido até a prestação de contas dos canhotos: ${brl.format(vr)} (soma das ${nvr} notas fiscais em aberto com canhoto pendente).`:'');
     const avL=doc.splitTextToSize(av,W-28-10),avH=11+avL.length*4.4;
     doc.setFillColor(254,243,242);doc.setDrawColor(...RED);doc.setLineWidth(.6);doc.roundedRect(14,40+dy,W-28,avH,2,2,'FD');doc.setFillColor(...RED);doc.rect(14,40+dy,2.2,avH,'F');
     doc.setTextColor(...RED);doc.setFont('helvetica','bold');doc.setFontSize(10.5);doc.text(pt('AVISO DE RETENÇÃO DE PAGAMENTO · FECHAMENTO EM '+br(fe)),20,46.5+dy);
@@ -610,8 +612,8 @@ async function gerarPDF(ti){
     doc.setTextColor(22,36,27);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text('Resumo',14,y);
     const y0=y;doc.autoTable({startY:y+2,margin:{left:14},tableWidth:95,head:[['Situação (dias úteis)','Notas']],body:fx.map(r=>[r[0],nf.format(r[1])]),foot:[['Total sem canhoto',nf.format(o.pend)]],showFoot:'lastPage',
       theme:'grid',styles:{fontSize:9,cellPadding:1.6,lineColor:[225,233,227]},headStyles:{fillColor:G,textColor:255},footStyles:{fillColor:[255,248,219],textColor:[22,36,27],fontStyle:'bold'},columnStyles:{1:{halign:'right'}}});
-    const yR=doc.lastAutoTable.finalY;const kp=[['Notas emitidas',nf.format(o.n)],['Sem canhoto',nf.format(o.pend)+' ('+pf.format(o.pct*100)+'%)'],['Em atraso',nf.format(o.venc)],['Maior atraso',o.max>0?o.max+' dias úteis':'-']];
-    doc.autoTable({startY:y+2,margin:{left:120},tableWidth:90,body:kp,theme:'plain',styles:{fontSize:10,cellPadding:1.8},columnStyles:{0:{textColor:MU},1:{fontStyle:'bold',halign:'right'}}});
+    const yR=doc.lastAutoTable.finalY;const kp=[...(vr>0?[['VALOR RETIDO',brl.format(vr)]]:[]),['Notas emitidas',nf.format(o.n)],['Sem canhoto',nf.format(o.pend)+' ('+pf.format(o.pct*100)+'%)'],['Em atraso',nf.format(o.venc)],['Maior atraso',o.max>0?o.max+' dias úteis':'-']];
+    doc.autoTable({startY:y+2,margin:{left:120},tableWidth:90,body:kp,theme:'plain',styles:{fontSize:10,cellPadding:1.8},columnStyles:{0:{textColor:MU},1:{fontStyle:'bold',halign:'right'}},didParseCell:d=>{if(d.row.index===0&&vr>0){d.cell.styles.textColor=RED;d.cell.styles.fontStyle='bold';d.cell.styles.fontSize=12}}});
     y=Math.max(doc.lastAutoTable.finalY,yR,y0)+9;
     {const EC={};for(const k in ENTX)EC[k]={n:0,d:[]};o.rows.forEach(r=>{const x=entP(r.p);EC[x.k].n++;const dd=diasEnt(x);if(dd!=null)EC[x.k].d.push(dd)});
       doc.setTextColor(22,36,27);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text(pt('Canhotos pendentes × situação da entrega (Torre de Controle)'),14,y);
@@ -620,10 +622,17 @@ async function gerarPDF(ti){
         didParseCell:d=>{if(d.section==='body'&&d.column.index===0&&/rota finalizada/.test(d.cell.raw)){d.cell.styles.textColor=RED;d.cell.styles.fontStyle='bold'}}});
       y=doc.lastAutoTable.finalY+3;doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(...MU);
       doc.text(pt('Entregue · rota finalizada: a mercadoria foi entregue e a rota encerrada, então o canhoto já deveria ter sido devolvido. Dias corridos desde o fim do atendimento no cliente.'),14,y+2);y+=9}
+    if(vr>0){const VL=o.rows.filter(r=>valP(r.p)!=null).sort((a,b)=>valP(b.p)-valP(a.p));
+      doc.setTextColor(...RED);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text(pt(`Notas fiscais em aberto que compõem o valor retido (${VL.length})`),14,y);
+      doc.autoTable({startY:y+2,margin:{left:14,right:14},head:[['NF/Série','Emissão',...(o.todas?['Transportadora']:[]),'Rota','Destinatário','Entrega (Torre)','Atraso do canhoto (d.u.)','Valor da NF em aberto']],
+        body:VL.map(x=>{const p=x.p;return [p[0]+'/'+p[1],br(B.D[p[3]]),...(o.todas?[pt(B.T[p[4]])]:[]),pt(p[7]),pt(p[5]),pt(entTxt(entP(p))),Math.max(0,x.atr),brl.format(valP(p))]}),
+        foot:[[{content:'Valor retido até a prestação de contas',colSpan:o.todas?7:6,styles:{halign:'right'}},brl.format(vr)]],showFoot:'lastPage',
+        theme:'striped',styles:{fontSize:8.3,cellPadding:1.4},headStyles:{fillColor:RED,textColor:255},footStyles:{fillColor:[254,243,242],textColor:RED,fontStyle:'bold'},alternateRowStyles:{fillColor:[254,248,247]},columnStyles:o.todas?{6:{halign:'right'},7:{halign:'right'}}:{5:{halign:'right'},6:{halign:'right'}}});
+      y=doc.lastAutoTable.finalY+9;if(y>Hh-40){doc.addPage();doc.setFillColor(...G);doc.rect(0,0,W,3,'F');y=14}}
     if(o.todas){doc.setTextColor(22,36,27);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text('Pendências por transportadora',14,y);
-      doc.autoTable({startY:y+2,margin:{left:14,right:14},head:[['Transportadora','Notas emitidas','Sem canhoto','% pendente','Em atraso','Maior atraso (d.u.)']],
-        body:[...o.lista].sort((a,b)=>b.pend-a.pend).map(x=>[pt(x.t),nf.format(x.n),nf.format(x.pend),pf.format(x.pct*100)+'%',nf.format(x.venc),x.max>0?x.max:'no prazo']),
-        foot:[['Total',nf.format(o.n),nf.format(o.pend),pf.format(o.pct*100)+'%',nf.format(o.venc),o.max>0?o.max:'-']],
+      doc.autoTable({startY:y+2,margin:{left:14,right:14},head:[['Transportadora','Notas emitidas','Sem canhoto','% pendente','Em atraso','Maior atraso (d.u.)',...(vr>0?['Valor retido']:[])]],
+        body:[...o.lista].sort((a,b)=>b.pend-a.pend).map(x=>[pt(x.t),nf.format(x.n),nf.format(x.pend),pf.format(x.pct*100)+'%',nf.format(x.venc),x.max>0?x.max:'no prazo',...(vr>0?[brl.format(x.rows.reduce((a,r)=>a+(valP(r.p)||0),0))]:[])]),
+        foot:[['Total',nf.format(o.n),nf.format(o.pend),pf.format(o.pct*100)+'%',nf.format(o.venc),o.max>0?o.max:'-',...(vr>0?[brl.format(vr)]:[])]],
         showFoot:'lastPage',theme:'striped',styles:{fontSize:8.5,cellPadding:1.5},headStyles:{fillColor:G,textColor:255},footStyles:{fillColor:[255,248,219],textColor:[22,36,27],fontStyle:'bold'},alternateRowStyles:{fillColor:[244,247,245]},columnStyles:{1:{halign:'right'},2:{halign:'right'},3:{halign:'right'},4:{halign:'right'},5:{halign:'right'}}});
       y=doc.lastAutoTable.finalY+9}
     // Por viagem
@@ -636,12 +645,13 @@ async function gerarPDF(ti){
     const rows=[...o.rows].sort((a,b)=>({fin:0,nent:1,and:2,pen:3,sem:4})[entP(a.p).k]-({fin:0,nent:1,and:2,pen:3,sem:4})[entP(b.p).k]||b.atr-a.atr);
     doc.addPage();doc.setFillColor(...G);doc.rect(0,0,W,3,'F');
     doc.setTextColor(22,36,27);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text(pt('Notas fiscais sem canhoto · '+o.t),14,12);
-    doc.autoTable({startY:15,margin:{left:14,right:14},head:[['NF/Série','Emissão','Prazo até','Atraso (d.u.)',...(o.todas?['Transportadora']:[]),'Rota','Viagem','Motorista','Destinatário','Entrega (Torre)','Dias desde a entrega','Situação']],
-      body:rows.map(x=>{const p=x.p,en=entP(p),dd=diasEnt(en);return [p[0]+'/'+p[1],br(B.D[p[3]]),br(iso(x.lim)),Math.max(0,x.atr),...(o.todas?[pt(B.T[p[4]])]:[]),pt(p[7]),pt(vgm(p)||'-'),pt(mot(p)||'-'),pt(p[5]),pt(entTxt(en)),dd==null?'-':dd,sit(x)]}),
+    doc.autoTable({startY:15,margin:{left:14,right:14},head:[['NF/Série','Emissão','Prazo até','Atraso (d.u.)',...(o.todas?['Transportadora']:[]),'Rota','Viagem','Motorista','Destinatário','Entrega (Torre)','Dias desde a entrega',...(VALS?['Valor da NF em aberto']:[]),'Situação']],
+      ...(vr>0?{foot:[[{content:'Valor retido até a prestação de contas ('+nvr+' NFs em aberto)',colSpan:(o.todas?11:10),styles:{halign:'right'}},brl.format(vr),'']],showFoot:'lastPage',footStyles:{fillColor:[254,243,242],textColor:RED,fontStyle:'bold'}}:{}),
+      body:rows.map(x=>{const p=x.p,en=entP(p),dd=diasEnt(en);return [p[0]+'/'+p[1],br(B.D[p[3]]),br(iso(x.lim)),Math.max(0,x.atr),...(o.todas?[pt(B.T[p[4]])]:[]),pt(p[7]),pt(vgm(p)||'-'),pt(mot(p)||'-'),pt(p[5]),pt(entTxt(en)),dd==null?'-':dd,...(VALS?[valP(p)!=null?brl.format(valP(p)):'-']:[]),sit(x)]}),
       theme:'striped',styles:{fontSize:7.8,cellPadding:1.3,overflow:'linebreak'},headStyles:{fillColor:G,textColor:255},alternateRowStyles:{fillColor:[244,247,245]},
-      columnStyles:o.todas?{3:{halign:'right'},4:{cellWidth:34},8:{cellWidth:30},9:{cellWidth:40},10:{halign:'right'}}:{3:{halign:'right'},7:{cellWidth:38},8:{cellWidth:46},9:{halign:'right'}},
+      columnStyles:o.todas?{3:{halign:'right'},4:{cellWidth:30},8:{cellWidth:26},9:{cellWidth:36},10:{halign:'right'},11:{halign:'right'}}:{3:{halign:'right'},7:{cellWidth:34},8:{cellWidth:42},9:{halign:'right'},10:{halign:'right'}},
       didParseCell:d=>{const ce=o.todas?9:8;if(d.section==='body'&&d.column.index===ce&&/rota finalizada/.test(d.cell.raw)){d.cell.styles.textColor=RED;d.cell.styles.fontStyle='bold'}
-        if(d.section==='body'&&d.column.index===(o.todas?11:10)&&d.cell.raw==='Em atraso'){d.cell.styles.textColor=RED;d.cell.styles.fontStyle='bold'}}});
+        if(d.section==='body'&&d.column.index===(o.todas?11:10)+(VALS?1:0)&&d.cell.raw==='Em atraso'){d.cell.styles.textColor=RED;d.cell.styles.fontStyle='bold'}}});
     const np=doc.internal.getNumberOfPages();
     for(let i=1;i<=np;i++){doc.setPage(i);doc.setFontSize(8);doc.setTextColor(...MU);doc.setFont('helvetica','normal');
       doc.text(pt(`${o.t} · fechamento ${br(fe)} · ${nf.format(o.pend)} notas sem canhoto`),14,Hh-7);doc.text(`Página ${i} de ${np}`,W-14,Hh-7,{align:'right'})}
@@ -752,7 +762,7 @@ async function lerXlsxGrande(file,onProg){
 
 // ---------- Cruzamento de planilha com os canhotos ----------
 function cxAtualiza(){if(!CX)return;CX.R.forEach(z=>{if(z.pp){const l=linhaP(z.pp);z.st=l.bx?'bx':'pend';z.bx=l.bx;z.atr=l.atr;z.lim=l.lim;z.dc=z.bx?String(z.bx.quando||'').slice(0,10):'';z.dias=z.st==='pend'?diasEnt(z.en):(z.en&&z.en.fim&&z.dc?dn(z.dc)-dn(z.en.fim.slice(0,10)):null)}});renderCx()}
-let CX=null,CTE=null;const brl=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
+let CX=null,CTE=null,VALS=null;const brl=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
 const CXST={ok:['Com canhoto','#2E8B4A'],bx:['Baixa manual','#175CD3'],pend:['Sem canhoto','#B42318'],nao:['Não encontrada na base','#98A2B3']};
 const pega=(H,nomes)=>{for(const n of nomes){const i=H.indexOf(n);if(i>=0)return i}return -1};
 const num=v=>typeof v==='number'?v:(()=>{const t=String(v??'').trim();if(!t)return NaN;return +(/,\d{1,2}$/.test(t)?t.replace(/\./g,'').replace(',','.'):t.replace(/,/g,''))})();
@@ -786,13 +796,27 @@ async function cruzar(f){
     const x=use[0];
     if(!x){z.st='nao';if(!obs)z.obs=!n?'linha sem número de NF':emi&&emi>B.D[B.D.length-1]?'emitida depois da última base de canhotos ('+br(B.D[B.D.length-1])+')':emi&&emi<B.D[0]?'emitida antes do período da base ('+br(B.D[0])+')':'não consta no relatório de NFs da base';return z}
     if(x.p){const l=linhaP(x.p);Object.assign(z,{pp:x.p,st:l.bx?'bx':'pend',t:l.t,rota:l.rota,vg:l.vg,mot:l.mot,ed:l.d,lim:l.lim,atr:l.atr,bx:l.bx,rep:l.rep})}
-    else{const l=linhaO(x.o);Object.assign(z,{st:'ok',t:l.t,rota:l.rota,ed:l.d,src:l.src,dc:x.o[8]||'',dest:x.o[7]})}
+    else{const l=linhaO(x.o);Object.assign(z,{oo:x.o,st:'ok',t:l.t,rota:l.rota,ed:l.d,src:l.src,dc:x.o[8]||'',dest:x.o[7]})}
     z.en=z.pp?entP(z.pp):entregaDe(z.rota,z.ed,z.dest||z.loja,'');
     if(z.st==='bx'&&z.bx)z.dc=String(z.bx.quando||'').slice(0,10);
     z.dias=z.st==='pend'?diasEnt(z.en):(z.en&&z.en.fim&&z.dc?dn(z.dc)-dn(z.en.fim.slice(0,10)):null);
     return z});
   $('cxMsg').textContent='Buscando CT-e e frete na Auditoria de Fretes…';await carregaFrete();R.forEach(z=>{z.fr=freteDe(z)});
-  CX={nome:f.name,HR,R,c,fil:'all',okErr};renderCx();$('cxXls').hidden=$('cxLimpa').hidden=false}
+  CX={nome:f.name,HR,R,c,fil:'all',okErr};renderCx();$('cxXls').hidden=$('cxLimpa').hidden=false;$('cxVal').hidden=!(U.editor&&c.val>=0)}
+// ---------- Valores das NFs em aberto (valor retido até a prestação de contas) ----------
+async function carregaValores(){try{const {data}=await SBC.from('docs').select('data').eq('path','canhotos/valores').maybeSingle();const d=data&&data.data;
+    VALS=d&&d.itens?{...d,map:new Map(Object.entries(d.itens))}:null}catch(e){VALS=null}valInfo()}
+const valP=p=>VALS?VALS.map.get(kp(p)):undefined;
+function valInfo(){const el=$('valInfo');if(!el)return;if(!VALS){el.textContent='Nenhuma planilha de valores em uso no PDF. Envie a planilha de títulos e clique em “Usar os valores desta planilha no PDF”.';return}
+  el.innerHTML=`💰 Valores em uso no PDF das transportadoras: <b>${esc(VALS.arquivo)}</b> (coluna “${esc(VALS.coluna)}”), enviados por <b>${esc(VALS.por)}</b> em ${esc(fmtEm(VALS.em))} · ${nf.format(VALS.map.size)} notas · ${brl.format(VALS.total||0)}.`}
+async function salvarValores(){if(!CX||!U.editor)return;if(CX.c.val<0){$('cxMsg').className='msgln err';$('cxMsg').textContent='A planilha não tem coluna de valor (Saldo, Valor atual ou Valor original).';return}
+  const it={};let n=0;CX.R.forEach(z=>{const k=z.pp?kp(z.pp):z.oo?kP(z.oo[2],z.oo[0],z.oo[1]):null;if(!k||!z.val)return;it[k]=Math.round(((it[k]||0)+z.val)*100)/100;n++});
+  const total=Math.round(Object.values(it).reduce((a,b)=>a+b,0)*100)/100,em=new Date().toISOString();
+  if(!window.confirm(`Usar ${nf.format(Object.keys(it).length)} notas (${brl.format(total)}) desta planilha como valor retido no PDF das transportadoras? Isso substitui a planilha de valores usada até agora, para todos os usuários.`))return;
+  const {error}=await SBC.from('docs').upsert({path:'canhotos/valores',data:{itens:it,total,arquivo:CX.nome,coluna:CX.HR[CX.c.val],por:U.usuario,em,linhas:n},updated_at:em});
+  if(error){$('cxMsg').className='msgln err';$('cxMsg').textContent='Não consegui salvar os valores ('+(error.message||error.code)+').';return}
+  await carregaValores();if(V)render();$('cxMsg').className='msgln ok';$('cxMsg').textContent=`✓ Valores salvos: ${nf.format(Object.keys(it).length)} notas, ${brl.format(total)}. O PDF das transportadoras passa a mostrar o valor retido.`}
+
 // ---------- Auditoria de frete (frete_meses: Protheus = CT-e por viagem; fechamento = frete pago por viagem) ----------
 let FR=null;
 async function carregaFrete(){if(FR)return FR;FR={P:new Map(),F:new Map(),meses:new Set(),err:''};
@@ -864,7 +888,8 @@ async function cxExcel(){if(!CX)return;$('cxMsg').className='msgln';$('cxMsg').t
 $('cxBtn').addEventListener('click',()=>$('cxUp').click());
 $('cxUp').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f||!B)return;try{await cruzar(f)}catch(x){$('cxMsg').className='msgln err';$('cxMsg').textContent='Não consegui cruzar a planilha: '+x.message}});
 $('cxXls').addEventListener('click',cxExcel);
-$('cxLimpa').addEventListener('click',()=>{CX=null;$('cxRes').innerHTML='';$('cxMsg').textContent='';$('cxXls').hidden=$('cxLimpa').hidden=true});
+$('cxVal').addEventListener('click',salvarValores);
+$('cxLimpa').addEventListener('click',()=>{CX=null;$('cxRes').innerHTML='';$('cxMsg').textContent='';$('cxXls').hidden=$('cxLimpa').hidden=$('cxVal').hidden=true});
 $('cxRes').addEventListener('click',e=>{const k=e.target.closest('[data-cx]');if(k){CX.fil=CX.fil===k.dataset.cx?'all':k.dataset.cx;renderCx()}
   const l=e.target.closest('[data-cxl]');if(l){$('cliQ').value=l.dataset.cxl;st.cli=l.dataset.cxl;st.nfq='';$('nfQ').value='';renderNf();$('nf').scrollIntoView({behavior:'smooth'})}});
 
@@ -953,6 +978,7 @@ async function carregar(){
   if(!data){$('lead').textContent=U.editor?'Nenhuma base enviada ainda. Clique em “⬆ Atualizar dados” e selecione o relatório de NFs e o export do EasyDoc.':'Nenhuma base enviada ainda. Peça a quem atualiza os canhotos para enviar os arquivos.';return}
   const d=data.data,orig='Base enviada por '+d.por+' em '+fmtEm(d.em)+(d.arquivos?' ('+d.arquivos.join(', ')+')':'');
   try{await carregaBaixas()}catch(x){BX=new Map();BXD=[]}
+  await carregaValores();
   d.base.salvoEm=d.em;load(d.base,orig);
   const st0=$('status').textContent;$('vgCov').textContent='Buscando motoristas e viagens nas rotas da Torre…';
   carregaLogos();try{const t=await torreMap(),hit=aplicaTorre(B.P,B.D,t);B.torre={hit,txt:torreTxt(t)};cliOpcoes();calc();$('status').textContent=st0+' Motoristas e viagens das '+torreTxt(t)+'.'}
