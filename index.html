@@ -132,7 +132,7 @@ button,select,input{font:inherit;color:var(--fg)}
 #atBox,#vgBox{display:none;margin-top:10px}#atBox textarea,#vgBox textarea{width:100%;min-height:160px;padding:10px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--ln);border-radius:6px}
 </style>
 <section class="sec" data-v="res" id="atraso">
-  <div class="hd"><h2>Pendências por dias de atraso</h2><div class="acts"><button class="btn pdf" id="pdfTra" type="button">📄 PDF para a transportadora</button><button class="btn pdf" id="pdfAll" type="button">📄 PDF com todas as transportadoras</button><button class="btn sec" id="cpAtr" type="button">📋 Copiar quadro</button></div></div>
+  <div class="hd"><h2>Pendências por dias de atraso</h2><div class="acts"><button class="btn pdf" id="pdfRes" type="button">📄 PDF do resumo por transportadora (valor retido)</button><button class="btn pdf" id="pdfTra" type="button">📄 PDF para a transportadora</button><button class="btn pdf" id="pdfAll" type="button">📄 PDF com todas as transportadoras</button><button class="btn sec" id="cpAtr" type="button">📋 Copiar quadro</button></div></div>
   <p class="note" id="atNote"></p>
   <p class="msgln" id="pdfMsg1" role="status"></p>
   <div class="atc" id="atc"></div>
@@ -404,7 +404,8 @@ function render(){
   const {tot,pz}=V,pct=tot.n?tot.pend/tot.n*100:0,pok=tot.n?tot.ok/tot.n*100:0,tn=V.tra>=0?B.T[V.tra]:'';
   $('lead').innerHTML=`${tn?'<b>'+esc(tn)+'</b> · ':''}${V.cli?'Rede <b>'+esc(redeNome(V.cli))+'</b> · ':''}${V.cli&&OKL&&!OKL.length?'<span class="sub">(as notas com canhoto desta rede entram depois do próximo envio de arquivos) </span>':''}Emissões de <b>${br(V.de)}</b> a <b>${br(V.ate)}</b>: <b class="r">${nf.format(tot.pend)}</b> de <b>${nf.format(tot.n)}</b> notas seguem sem canhoto (<b>${pf.format(pct)}%</b>), e <b class="r">${nf.format(tot.venc)}</b> já passaram do prazo de ${pz} dias úteis.`;
   const H=[['doc','','Notas emitidas',tot.n,tn?'na transportadora escolhida':`${nf.format(V.T.length)} transportadoras`],['ok','ok','Com canhoto',tot.ok,pf.format(pok)+'% do total'+(tot.bx?' · '+nf.format(tot.bx)+' por baixa manual':'')],['pend','warn','Sem canhoto',tot.pend,pf.format(pct)+'% do total'],['venc','bad','Em atraso',tot.venc,`passaram de ${pz} dias úteis`]];
-  $('hero').innerHTML=H.map(h=>`<div class="hc ${h[1]}">${ICO[h[0]]}<div><h3>${h[2]}</h3><div class="hbig">${nf.format(h[3])}</div><div class="hsub">${esc(h[4])}</div></div></div>`).join('');
+  const VRt=VALS?V.T.reduce((a,o)=>a+vrT(o),0):0,NVt=VALS?V.T.reduce((a,o)=>a+nvT(o),0):0;
+  $('hero').innerHTML=H.map(h=>`<div class="hc ${h[1]}">${ICO[h[0]]}<div><h3>${h[2]}</h3><div class="hbig">${nf.format(h[3])}</div><div class="hsub">${esc(h[4])}</div></div></div>`).join('')+(VALS?`<div class="hc bad">${ICO.venc}<div><h3>Valor retido</h3><div class="hbig" style="font-size:clamp(24px,2.6vw,32px)">${brl.format(VRt)}</div><div class="hsub">${nf.format(NVt)} NFs em aberto com canhoto pendente</div></div></div>`:'');
   const s=st.sort,dir=st.dir,L=[...V.T].sort((a,b)=>(s==='t'?a.t.localeCompare(b.t):a[s]-b[s])*dir);
   document.querySelectorAll('th[data-s]').forEach(th=>{th.classList.toggle('srt',th.dataset.s===s);th.classList.toggle('up',th.dataset.s===s&&dir>0)});
   const crit=V.T.filter(o=>o.n>=20&&o.pct>=.9).sort((a,b)=>b.pend-a.pend);
@@ -418,15 +419,16 @@ function render(){
   renderAtr();renderEnt();renderVg();renderWk();if(st.rt)renderRota();if(st.nfq||st.cli)renderNf();renderHist();if(CX)cxAtualiza()}
 
 function atrTot(){return AT.map((g,j)=>V.T.reduce((s,o)=>s+o.at[j],0))}
+const vrT=o=>o.rows.reduce((a,r)=>a+(valP(r.p)||0),0),nvT=o=>o.rows.filter(r=>valP(r.p)!=null).length;
 function renderAtr(){
   const pz=V.pz,tp=V.tot.pend,tt=atrTot();
   $('atNote').textContent=`Prazo do canhoto: ${pz} dias úteis após a emissão. Atraso = dias úteis passados depois do prazo, até hoje, em faixas de 2 em 2 dias. Clique numa transportadora para filtrar o portal por ela.`;
   $('atc').innerHTML=AT.map((g,j)=>`<div class="ac" style="--c:${g[1]}"><h3>${j?g[0]+' de atraso':'Ainda no prazo'}</h3><div class="big">${nf.format(tt[j])}</div><i><b style="width:${tp?(tt[j]/tp*100).toFixed(1):0}%"></b></i><span class="sub">${tp?pf.format(tt[j]/tp*100):'0,0'}% das pendentes</span></div>`).join('');
-  $('mxh').innerHTML='<tr><th>Transportadora</th><th class="c">Sem canhoto</th>'+AT.map(g=>`<th class="c">${g[0]}</th>`).join('')+'<th class="c">Maior atraso</th><th></th></tr>';
+  $('mxh').innerHTML='<tr><th>Transportadora</th><th class="c">Sem canhoto</th>'+AT.map(g=>`<th class="c">${g[0]}</th>`).join('')+'<th class="c">Maior atraso</th>'+(VALS?'<th class="c">Valor retido</th>':'')+'<th></th></tr>';
   const L=V.T.filter(o=>o.pend).sort((a,b)=>b.pend-a.pend),mx=AT.map((g,j)=>Math.max(1,...L.map(o=>o.at[j])));
   const cell=(n,j)=>{if(!n)return '<td class="c z">0</td>';const k=Math.round(12+53*n/mx[j]);return `<td class="c" style="background:color-mix(in srgb,${AT[j][1]} ${k}%,#fff);color:${k>45&&j>3?'#fff':'var(--fg)'}">${nf.format(n)}</td>`};
   const mm=Math.max(0,...L.map(o=>o.max));
-  $('mxb').innerHTML=L.length?L.map(o=>`<tr><td><button class="lnk" type="button" data-t="${o.i}">${esc(o.t)}</button></td><td class="c">${nf.format(o.pend)}</td>${o.at.map(cell).join('')}<td class="c">${o.max>0?o.max+' d.u.':'—'}</td><td><button class="pdfb" data-pdf="${o.i}" type="button">PDF</button></td></tr>`).join('')+(L.length>1?`<tr class="tot"><td>Total</td><td class="c">${nf.format(tp)}</td>${tt.map(n=>`<td class="c">${nf.format(n)}</td>`).join('')}<td class="c">${mm>0?mm+' d.u.':'—'}</td><td></td></tr>`:''):'<tr><td colspan="13" class="empty">Nenhuma nota sem canhoto no período.</td></tr>'}
+  $('mxb').innerHTML=L.length?L.map(o=>`<tr><td><button class="lnk" type="button" data-t="${o.i}">${esc(o.t)}</button></td><td class="c">${nf.format(o.pend)}</td>${o.at.map(cell).join('')}<td class="c">${o.max>0?o.max+' d.u.':'—'}</td>${VALS?`<td class="c" style="color:${vrT(o)?'var(--bad)':'inherit'}">${vrT(o)?brl.format(vrT(o)):'—'}</td>`:''}<td><button class="pdfb" data-pdf="${o.i}" type="button">PDF</button></td></tr>`).join('')+(L.length>1?`<tr class="tot"><td>Total</td><td class="c">${nf.format(tp)}</td>${tt.map(n=>`<td class="c">${nf.format(n)}</td>`).join('')}<td class="c">${mm>0?mm+' d.u.':'—'}</td>${VALS?`<td class="c" style="color:var(--bad)">${brl.format(L.reduce((a,o)=>a+vrT(o),0))}</td>`:''}<td></td></tr>`:''):'<tr><td colspan="13" class="empty">Nenhuma nota sem canhoto no período.</td></tr>'}
 function renderEnt(){const C={};for(const k in ENTX)C[k]={n:0,dias:[]};for(const o of V.T)for(const r of o.rows){const x=entP(r.p);C[x.k].n++;const dd=diasEnt(x);if(dd!=null)C[x.k].dias.push(dd)}
   const tp=V.tot.pend||1;$('enNote').textContent=TORRE?`Cada nota sem canhoto é ligada à entrega na Torre pela rota, pela data da rota (emissão até +3 dias) e pelo código do cliente. Entregas na Torre de ${br(TORRE.d0)} a ${br(TORRE.d1)}. “Dias desde a entrega” são dias corridos desde o fim do atendimento no cliente.`:'Carregando as entregas da Torre…';
   $('enc').innerHTML=Object.keys(ENTX).map(k=>{const d=C[k].dias,md=d.length?Math.round(d.reduce((a,b)=>a+b,0)/d.length):null;return `<div class="ac" style="--c:${ENTX[k][1]}"><h3>${ENTX[k][0]}</h3><div class="big">${nf.format(C[k].n)}</div><i><b style="width:${(C[k].n/tp*100).toFixed(1)}%"></b></i><span class="sub">${pf.format(C[k].n/tp*100)}% das pendentes${md!=null?` · média de ${md} dia(s) desde a entrega, máx. ${Math.max(...d)}`:''}</span></div>`}).join('')}
@@ -578,6 +580,46 @@ const pt=s=>String(s??'').replace(/[–—]/g,'-').replace(/[“”]/g,'"');
 function pdfNote(t,cls){for(const id of ['pdfMsg1','rkMsg']){$(id).className='msgln'+(cls?' '+cls:'');$(id).textContent=t}}
 function todasT(){const L=V.T.filter(x=>x.pend),o={i:-1,t:'Todas as transportadoras',todas:true,n:0,ok:0,pend:0,venc:0,max:0,at:AT.map(()=>0),rows:[],lista:L};
   for(const x of V.T){o.n+=x.n;o.ok+=x.ok;o.pend+=x.pend;o.venc+=x.venc;if(x.max>o.max)o.max=x.max;x.at.forEach((v,j)=>o.at[j]+=v);o.rows.push(...x.rows)}o.pct=o.n?o.pend/o.n:0;return o}
+async function gerarResumoPDF(){
+  if(!V)return;const L=V.T.filter(o=>o.pend).sort((a,b)=>vrT(b)-vrT(a)||b.pend-a.pend);if(!L.length){pdfNote('Não há canhotos pendentes no filtro atual.','err');return}
+  if(!VALS)pdfNote('Atenção: nenhuma planilha de valores em uso; o PDF sai sem o valor retido. Envie a planilha de títulos na Consulta de NF.','err');else pdfNote('Gerando o PDF do resumo por transportadora…');
+  try{await loadPDF();const img=await logo(),fe=$('fech').value;
+    const {jsPDF}=window.jspdf,doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'}),W=doc.internal.pageSize.getWidth(),Hh=doc.internal.pageSize.getHeight();
+    const G=[46,139,74],G1=[11,59,34],RED=[180,35,24],MU=[91,107,97];
+    const VRt=L.reduce((a,o)=>a+vrT(o),0),NVt=L.reduce((a,o)=>a+nvT(o),0),PEt=L.reduce((a,o)=>a+o.pend,0),VEt=L.reduce((a,o)=>a+o.venc,0);
+    doc.setFillColor(...G);doc.rect(0,0,W,3,'F');if(img)doc.addImage(img,'PNG',14,9,43,7.9);
+    doc.setTextColor(...G1);doc.setFont('helvetica','bold');doc.setFontSize(16);doc.text(pt('Resumo de canhotos pendentes por transportadora'),W-14,13,{align:'right'});
+    doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(...MU);doc.text(pt('Gerado em '+new Date().toLocaleDateString('pt-BR')+' '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+' por '+U.usuario+' · Nexxa · Gestão de Canhotos'),W-14,18,{align:'right'});
+    doc.setDrawColor(225,233,227);doc.line(14,22,W-14,22);
+    const filt=[`Notas emitidas de ${br(V.de)} a ${br(V.ate)}`,`prazo do canhoto: ${V.pz} dias úteis`,V.tra>=0?'transportadora: '+B.T[V.tra]:'',V.cli?'rede: '+redeNome(V.cli):'',+$('emi').value>=0?'emissor: '+B.E[+$('emi').value]:'',fe?'fechamento: '+br(fe):'',`posição até ${br(iso(todayN))}`].filter(Boolean).join(' · ');
+    doc.setFontSize(9.5);doc.text(pt(filt),14,28);
+    // destaque
+    doc.setFillColor(254,243,242);doc.setDrawColor(...RED);doc.setLineWidth(.6);const dtl=doc.splitTextToSize(pt(`${nf.format(NVt)} NFs em aberto com canhoto pendente · ${nf.format(PEt)} canhotos pendentes no total (${nf.format(VEt)} em atraso) · ${L.length} transportadora(s)`+(VALS?` · valores: ${VALS.arquivo} (${VALS.coluna}), ${fmtEm(VALS.em)}`:'')),W-40),bh=19+dtl.length*4.2;
+    doc.roundedRect(14,32,W-28,bh,2,2,'FD');doc.setFillColor(...RED);doc.rect(14,32,2.2,bh,'F');
+    doc.setTextColor(...RED);doc.setFont('helvetica','bold');doc.setFontSize(10.5);doc.text(pt('VALOR RETIDO ATÉ A PRESTAÇÃO DE CONTAS DOS CANHOTOS'),20,38.5);
+    doc.setFontSize(17);doc.text(VALS?brl.format(VRt):'sem planilha de valores',20,46.5);
+    doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(122,39,26);
+    doc.text(dtl,20,52);
+    // quadro por transportadora
+    doc.autoTable({startY:32+bh+5,margin:{left:14,right:14},head:[['Transportadora','Canhotos pendentes','Em atraso','Entregue · rota finalizada','Maior atraso (d.u.)','NFs em aberto','Valor retido']],
+      body:L.map(o=>[pt(o.t),nf.format(o.pend),nf.format(o.venc),nf.format(o.rows.filter(r=>entP(r.p).k==='fin').length),o.max>0?o.max:'-',nf.format(nvT(o)),VALS?brl.format(vrT(o)):'-']),
+      foot:[['Total',nf.format(PEt),nf.format(VEt),nf.format(L.reduce((a,o)=>a+o.rows.filter(r=>entP(r.p).k==='fin').length,0)),'',nf.format(NVt),VALS?brl.format(VRt):'-']],showFoot:'lastPage',
+      theme:'striped',styles:{fontSize:9,cellPadding:1.7},headStyles:{fillColor:G,textColor:255},footStyles:{fillColor:[255,248,219],textColor:[22,36,27],fontStyle:'bold'},alternateRowStyles:{fillColor:[244,247,245]},
+      columnStyles:{1:{halign:'right'},2:{halign:'right'},3:{halign:'right'},4:{halign:'right'},5:{halign:'right'},6:{halign:'right',fontStyle:'bold',textColor:RED}}});
+    // detalhe: canhotos pendentes com valor, por transportadora
+    if(VALS){for(const o of L){const VL=o.rows.filter(r=>valP(r.p)!=null).sort((a,b)=>valP(b.p)-valP(a.p));if(!VL.length)continue;
+      let y=doc.lastAutoTable.finalY+10;if(y>Hh-35){doc.addPage();doc.setFillColor(...G);doc.rect(0,0,W,3,'F');y=14}
+      doc.setTextColor(22,36,27);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text(pt(`${o.t} · ${VL.length} NF(s) em aberto · valor retido ${brl.format(vrT(o))}`),14,y);
+      doc.autoTable({startY:y+2,margin:{left:14,right:14},head:[['NF/Série','Emissão','Prazo até','Atraso (d.u.)','Rota','Viagem','Motorista','Destinatário','Entrega (Torre)','Valor da NF em aberto']],
+        body:VL.map(x=>{const p=x.p;return [p[0]+'/'+p[1],br(B.D[p[3]]),br(iso(x.lim)),Math.max(0,x.atr),pt(p[7]),pt(vgm(p)||'-'),pt(mot(p)||'-'),pt(p[5]),pt(entTxt(entP(p))),brl.format(valP(p))]}),
+        foot:[[{content:'Subtotal '+pt(o.t),colSpan:9,styles:{halign:'right'}},brl.format(vrT(o))]],showFoot:'lastPage',
+        theme:'striped',styles:{fontSize:8,cellPadding:1.3},headStyles:{fillColor:[71,84,103],textColor:255},footStyles:{fillColor:[254,243,242],textColor:RED,fontStyle:'bold'},alternateRowStyles:{fillColor:[244,247,245]},
+        columnStyles:{3:{halign:'right'},8:{cellWidth:52},9:{halign:'right',fontStyle:'bold'}},
+        didParseCell:d=>{if(d.section==='body'&&d.column.index===8&&/rota finalizada/.test(d.cell.raw)){d.cell.styles.textColor=RED}}})}}
+    const np=doc.internal.getNumberOfPages();for(let i=1;i<=np;i++){doc.setPage(i);doc.setFontSize(8);doc.setTextColor(...MU);doc.setFont('helvetica','normal');
+      doc.text(pt(`Resumo por transportadora · valor retido ${VALS?brl.format(VRt):'-'}${fe?' · fechamento '+br(fe):''}`),14,Hh-7);doc.text(`Página ${i} de ${np}`,W-14,Hh-7,{align:'right'})}
+    const nome='resumo-canhotos-valor-retido-'+(V.cli?V.cli.toLowerCase()+'-':'')+iso(todayN)+'.pdf';doc.save(nome);pdfNote('✓ PDF baixado: '+nome,'ok')}
+  catch(e){pdfNote('Não consegui gerar o PDF: '+e.message,'err')}}
 async function gerarPDF(ti){
   const o=ti===-1?todasT():V.T.find(x=>x.i===ti);
   if(!o||!o.pend){pdfNote('Esta transportadora não tem notas sem canhoto no filtro atual.','err');return}
@@ -666,6 +708,7 @@ $('cliF').addEventListener('change',()=>{if(B)aplicaCli($('cliF').value)});
 $('cliF').addEventListener('input',()=>{if(B&&!$('cliF').value.trim()&&st.cliF)aplicaCli('')});
 $('cliFx').addEventListener('click',()=>{if(B)aplicaCli('')});
 // Botão "PDF para a transportadora" do Resumo
+$('pdfRes').addEventListener('click',()=>gerarResumoPDF());
 $('pdfAll').addEventListener('click',()=>{if(!V)return;if(!V.T.some(o=>o.pend)){pdfNote('Não há notas sem canhoto no filtro atual.','err');return}
   if(!V.cli&&V.tra<0&&!window.confirm('Nenhuma rede escolhida: o PDF terá as pendências de todas as transportadoras e de todos os clientes do período. Continuar?'))return;gerarPDF(-1)});
 $('pdfTra').addEventListener('click',()=>{if(!V)return;const com=V.T.filter(o=>o.pend);const t=V.tra>=0?V.tra:(com.length===1?com[0].i:-1);
